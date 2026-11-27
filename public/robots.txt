@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://getwordflow.com/sitemap.xml
+Sitemap: https://www.getwordflow.com/sitemap.xml

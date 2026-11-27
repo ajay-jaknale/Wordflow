@@ -8,6 +8,8 @@ import {
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import TurndownService from 'turndown'
+import NewToolBody from './NewToolBodies'
+import { newTools, variantSpecs } from './extraTools'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker
 
@@ -35,7 +37,7 @@ function convertHtmlToMarkdown(html, opts) {
   return service.turndown(html).trim()
 }
 
-const tools = [
+const coreTools = [
   {
     id: 'counter',
     path: '/word-counter',
@@ -301,6 +303,16 @@ const tools = [
     ]
   }
 ]
+
+// New tools (sidebar + dashboard) and landing-page variants (own URL, reuse a tool's interface)
+const tools = [...coreTools, ...newTools]
+
+const variantPages = variantSpecs.map(spec => {
+  const parent = tools.find(t => t.id === spec.parentId)
+  return { ...spec, uiId: spec.parentId, icon: parent.icon, tag: parent.tag, relatedBlogs: parent.relatedBlogs || [], isVariant: true }
+})
+
+const allPages = [...tools, ...variantPages]
 
 const blogPosts = [
   {
@@ -931,9 +943,9 @@ function ToolPanel({ tool, onBack, onNavigate }) {
   const [input, setInput] = useState('')
   const [second, setSecond] = useState('')
   const [output, setOutput] = useState('')
-  const [mode, setMode] = useState('title')
-  const [platform, setPlatform] = useState('X post')
-  const [options, setOptions] = useState({ trimLines: true, removeEmpty: false, collapseSpaces: true, collapseBlank: true, smartQuotes: false, removeTrailing: true, lowercase: false, uppercase: false })
+  const [mode, setMode] = useState(tool.preset?.mode || 'title')
+  const [platform, setPlatform] = useState(tool.preset?.platform || 'X post')
+  const [options, setOptions] = useState({ trimLines: true, removeEmpty: false, collapseSpaces: true, collapseBlank: true, smartQuotes: false, removeTrailing: true, lowercase: false, uppercase: false, ...(tool.preset?.options || {}) })
   const [mdOptions, setMdOptions] = useState({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced', stripScriptsAndStyles: true })
   const [uniqueOnly, setUniqueOnly] = useState(true)
   const [caseSensitive, setCaseSensitive] = useState(false)
@@ -941,6 +953,10 @@ function ToolPanel({ tool, onBack, onNavigate }) {
 
   const stats = useMemo(() => countStats(input), [input])
   const Icon = tool.icon
+  const ui = tool.uiId || tool.id
+  const siblingPages = allPages.filter(p => p.path !== tool.path && (p.uiId || p.id) === ui)
+  const otherTools = tools.filter(p => p.path !== tool.path && (p.uiId || p.id) !== ui)
+  const relatedPages = [...siblingPages, ...otherTools].slice(0, 9)
 
   const runCleaner = () => setOutput(cleanText(input, options))
   const runHtmlToMarkdown = () => {
@@ -992,7 +1008,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         <div><div className="eyebrow">{tool.tag} TOOL</div><h1>{tool.name}</h1><p>{tool.description}</p></div>
       </div>
 
-      {tool.id === 'diff' && (
+      {ui === 'diff' && (
         <div className="workspace-grid two-col">
           <section className="panel">
             <TextArea label="Original text" value={input} onChange={setInput} placeholder="Paste the original text here..." />
@@ -1006,7 +1022,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
             <div className="panel-top">
               <div><h3>Comparison</h3><p>Line-by-line comparison. Added, removed and changed lines are highlighted.</p></div>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <DownloadDropdown content={diffLines.map(r => `${r.status.toUpperCase()}: ${r.left || ''} | ${r.right || ''}`).join('\n')} toolId={tool.id} />
+                <DownloadDropdown content={diffLines.map(r => `${r.status.toUpperCase()}: ${r.left || ''} | ${r.right || ''}`).join('\n')} toolId={ui} />
                 <ActionButton onClick={() => { setInput(''); setSecond('') }}><RotateCcw size={15} />Reset</ActionButton>
               </div>
             </div>
@@ -1029,7 +1045,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
-      {tool.id === 'cleaner' && (
+      {ui === 'cleaner' && (
         <div className="workspace-grid two-col">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1052,14 +1068,14 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           <section className="panel full-width">
             <div className="panel-top">
               <div><h3>Cleaned result</h3><p>{output ? `${countStats(output).words} words · ${output.length} characters` : 'Your cleaned text will appear here.'}</p></div>
-              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={tool.id} /><CopyButton value={output} /></div>}
+              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
             {output ? <pre className="result-text">{output}</pre> : <EmptyState />}
           </section>
         </div>
       )}
 
-      {tool.id === 'counter' && (
+      {ui === 'counter' && (
         <div className="workspace-grid">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1082,7 +1098,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
-      {tool.id === 'duplicates' && (
+      {ui === 'duplicates' && (
         <div className="workspace-grid two-col">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1098,14 +1114,14 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           <section className="panel">
             <div className="panel-top">
               <div><h3>Unique lines</h3><p>Repeated lines are removed while preserving order.</p></div>
-              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={tool.id} /><CopyButton value={output} /></div>}
+              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
             {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Your cleaned list will appear here." />}
           </section>
         </div>
       )}
 
-      {tool.id === 'case' && (
+      {ui === 'case' && (
         <div className="workspace-grid">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1122,14 +1138,14 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           <section className="panel">
             <div className="panel-top">
               <div><h3>Converted text</h3><p>Choose a format, then copy your result.</p></div>
-              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={tool.id} /><CopyButton value={output} /></div>}
+              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
             {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Your converted text will appear here." />}
           </section>
         </div>
       )}
 
-      {tool.id === 'pdf' && (
+      {ui === 'pdf' && (
         <div className="workspace-grid">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1146,7 +1162,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
             <div className="panel-top">
               <div><h3>Cleaned text</h3><p>Removes common line-break artifacts and joins wrapped paragraphs.</p></div>
               <div style={{ display: 'flex', gap: '8px' }}>
-                {output && <DownloadDropdown content={output} toolId={tool.id} />}
+                {output && <DownloadDropdown content={output} toolId={ui} />}
                 <ActionButton variant="primary" onClick={() => setOutput(input.replace(/-\s*\n\s*/g, '').replace(/([^\n])\n([^\n])/g, '$1 $2').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n'))} disabled={!input}><Sparkles size={15} />Clean line breaks</ActionButton>
               </div>
             </div>
@@ -1155,7 +1171,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
-      {tool.id === 'reading' && (
+      {ui === 'reading' && (
         <div className="workspace-grid">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1176,7 +1192,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
-      {tool.id === 'social' && (
+      {ui === 'social' && (
         <div className="workspace-grid">
           <section className="panel">
             <TextArea label="Write your post" value={input} onChange={setInput} placeholder="Draft your social media post here..." rows={14} />
@@ -1195,7 +1211,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
-      {tool.id === 'html-to-markdown' && (
+      {ui === 'html-to-markdown' && (
         <div className="workspace-grid two-col">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} defaultFormat="html" allowedFormats={['html', 'txt']} />
@@ -1240,12 +1256,14 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           <section className="panel full-width">
             <div className="panel-top">
               <div><h3>Markdown result</h3><p>{output ? `${countStats(output).words} words · ${output.length} characters` : 'Your converted Markdown will appear here.'}</p></div>
-              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={tool.id} /><CopyButton value={output} /></div>}
+              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
             {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Your converted Markdown will appear here."/>}
           </section>
         </div>
       )}
+
+      <NewToolBody ui={ui} kit={{ TextArea, ActionButton, CopyButton, DownloadDropdown, Stat, EmptyState }} countStats={countStats} />
 
       {/* RICH SEO EDITORIAL CONTENT SECTION (300-600 words per tool) */}
       <section style={{ marginTop: '50px', padding: '32px', background: 'var(--surface-2)', borderRadius: '16px', border: '1px solid var(--line)', lineHeight: '1.8' }}>
@@ -1280,6 +1298,25 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           </>
         )}
 
+        {relatedPages.length > 0 && (
+          <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--line)' }}>
+            <h3 style={{ fontSize: '14px', color: 'var(--text)', marginBottom: '10px' }}>More Free Text Tools</h3>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {relatedPages.map(page => (
+                <a
+                  key={page.id}
+                  href={page.path}
+                  onClick={(e) => { e.preventDefault(); onNavigate(page.path) }}
+                  className="button"
+                  style={{ fontSize: '11px', padding: '8px 12px' }}
+                >
+                  {page.name}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {tool.relatedBlogs && tool.relatedBlogs.length > 0 && (
           <div style={{ marginTop: '24px', paddingTop: '20px', borderTop: '1px solid var(--line)' }}>
             <h3 style={{ fontSize: '14px', color: 'var(--text)', marginBottom: '10px' }}>Related Articles & Guides</h3>
@@ -1291,7 +1328,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
                   className="button"
                   style={{ fontSize: '11px', padding: '8px 12px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  <BookOpen size="{13}"/> {blog.title}
+                  <BookOpen size={13}/> {blog.title}
                 </button>
               ))}
             </div>
@@ -1330,7 +1367,8 @@ export default function App() {
     })
   }
 
-  const selectedTool = tools.find(t => t.path === currentPath)
+  const cleanPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath
+  const selectedTool = allPages.find(t => t.path === cleanPath)
   const isBlogIndex = currentPath === '/blog'
   const isBlogPost = currentPath.startsWith('/blog/')
   const activeBlogPostSlug = isBlogPost ? currentPath.replace('/blog/', '') : null
@@ -1338,6 +1376,13 @@ export default function App() {
 
   useEffect(() => {
     let metaDesc = document.querySelector('meta[name="description"]')
+    let canonical = document.querySelector('link[rel="canonical"]')
+    if (!canonical) {
+      canonical = document.createElement('link')
+      canonical.setAttribute('rel', 'canonical')
+      document.head.appendChild(canonical)
+    }
+    canonical.setAttribute('href', 'https://www.getwordflow.com' + (cleanPath === '/' ? '/' : cleanPath))
     if (selectedTool) {
       document.title = selectedTool.seoTitle
       if (metaDesc) metaDesc.setAttribute('content', selectedTool.metaDescription)
@@ -1376,24 +1421,25 @@ export default function App() {
           <img src={theme === 'dark' ? '/wordflow-logo-dark.svg' : '/wordflow-logo.svg'} alt="Wordflow" />
         </button>
         <div className="side-label">WORKSPACE</div>
-        <button className={`nav-item ${currentPath === '/' ? 'active' : ''}`} onClick={() => navigate('/')}>
+        <a href="/" className={`nav-item ${currentPath === '/' ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/') }}>
           <Home size={17}/>Overview
-        </button>
-        <button className={`nav-item ${isBlogIndex || isBlogPost ? 'active' : ''}`} onClick={() => navigate('/blog')}>
+        </a>
+        <a href="/blog" className={`nav-item ${isBlogIndex || isBlogPost ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/blog') }}>
           <BookOpen size={17}/>Blog
-        </button>
+        </a>
         <div className="side-label tools-label">YOUR TOOLS <span>{formattedToolCount}</span></div>
         <nav className="tool-nav">
           {tools.map(tool => {
             const Icon = tool.icon
             return (
-              <button 
-                key={tool.id} 
-                className={`nav-item ${currentPath === tool.path ? 'active' : ''}`} 
-                onClick={() => navigate(tool.path)}
+              <a
+                key={tool.id}
+                href={tool.path}
+                className={`nav-item ${currentPath === tool.path ? 'active' : ''}`}
+                onClick={(e) => { e.preventDefault(); navigate(tool.path) }}
               >
                 <Icon size={17}/><span>{tool.name}</span>
-              </button>
+              </a>
             )
           })}
         </nav>
@@ -1457,7 +1503,7 @@ export default function App() {
               <div>
                 <div className="eyebrow">YOUR PERSONAL TEXT WORKSPACE</div>
                 <h1>Make text work <span>better.</span></h1>
-                <p>Nine simple tools to clean, compare, count and shape your words.<br/>No clutter. No sign-up. Just get things done.</p>
+                <p>Simple tools to clean, compare, count and shape your words.<br/>No clutter. No sign-up. Just get things done.</p>
               </div>
               <div className="welcome-art">
                 <div className="art-card art-one"><AlignLeft size={20}/><span>Clean text</span><i>•••</i></div>
@@ -1486,7 +1532,7 @@ export default function App() {
                 {query && <button onClick={() => setQuery('')}><X size={15}/></button>}
               </div>
               <div className="category-scroll">
-                {['All tools', 'Compare', 'Clean', 'Analyze', 'Organize', 'Format', 'PDF', 'Social', 'Markdown'].map(c => (
+                {['All tools', 'Compare', 'Clean', 'Analyze', 'Organize', 'Format', 'PDF', 'Social', 'Markdown', 'Developer'].map(c => (
                   <button key={c} className={`filter-chip ${category === c ? 'selected' : ''}`} onClick={() => setCategory(c)}>{c}</button>
                 ))}
               </div>
@@ -1496,7 +1542,7 @@ export default function App() {
               {filteredTools.map(tool => {
                 const Icon = tool.icon
                 return (
-                  <button className="tool-card" key={tool.id} onClick={() => navigate(tool.path)}>
+                  <a className="tool-card" key={tool.id} href={tool.path} onClick={(e) => { e.preventDefault(); navigate(tool.path) }}>
                     <div className="card-top">
                       <span className="tool-icon"><Icon size={19}/></span>
                       <span className="card-arrow"><ArrowUpRight size={17}/></span>
@@ -1505,7 +1551,7 @@ export default function App() {
                     <h3>{tool.name}</h3>
                     <p>{tool.description}</p>
                     <span className="card-link">Open tool <ArrowUpRight size={14}/></span>
-                  </button>
+                  </a>
                 )
               })}
             </div>
@@ -1518,6 +1564,16 @@ export default function App() {
                 <button onClick={() => { setQuery(''); setCategory('All tools') }}>Clear filters</button>
               </div>
             )}
+
+            <section style={{ marginTop: '36px' }}>
+              <div className="eyebrow">POPULAR SEARCHES</div>
+              <h2 style={{ fontSize: '18px', margin: '6px 0 12px' }}>More ways to use these tools</h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {variantPages.map(page => (
+                  <a key={page.id} href={page.path} className="button" style={{ fontSize: '11px', padding: '8px 12px' }} onClick={(e) => { e.preventDefault(); navigate(page.path) }}>{page.name}</a>
+                ))}
+              </div>
+            </section>
 
             <AdContainer />
 
