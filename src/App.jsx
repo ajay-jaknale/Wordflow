@@ -10,6 +10,7 @@ import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import TurndownService from 'turndown'
 import NewToolBody from './NewToolBodies'
 import { newTools, variantSpecs } from './extraTools'
+import TypingTest from './TypingTest'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker
 
@@ -1346,6 +1347,26 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('wordflow-theme') || 'light')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All tools')
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => { const p = window.location.pathname.replace(/\/+$/, '') || '/'; return p === '/typing-test' ? false : localStorage.getItem('wf-sidebar-open') !== 'false'; }); const [isTypingSettingsOpen, setIsTypingSettingsOpen] = useState(false);
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen(prev => {
+      const next = !prev
+      localStorage.setItem('wordflow-sidebar', next ? 'open' : 'closed')
+      return next
+    })
+  }
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault()
+        toggleSidebar()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   useEffect(() => {
     const handlePopState = () => setCurrentPath(window.location.pathname)
@@ -1367,7 +1388,7 @@ export default function App() {
     })
   }
 
-  const cleanPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath
+  const cleanPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath; const isTypingTest = cleanPath === '/typing-test'; useEffect(() => { if (isTypingTest) { setIsSidebarOpen(false); document.title = 'Typing Test — Calm, Distraction-Free Speed & Rhythm | Wordflow'; const m = document.querySelector('meta[name="description"]'); if (m) m.setAttribute('content', 'Practice typing in a calm, distraction-free environment with zero live timer clutter. Measure your WPM, accuracy, and rhythm online.'); } }, [isTypingTest]);
   const selectedTool = allPages.find(t => t.path === cleanPath)
   const isBlogIndex = currentPath === '/blog'
   const isBlogPost = currentPath.startsWith('/blog/')
@@ -1375,6 +1396,8 @@ export default function App() {
   const currentBlogPostData = isBlogPost ? blogPosts.find(p => p.slug === activeBlogPostSlug) : null
 
   useEffect(() => {
+    if (window.location.pathname.startsWith('/typing-test') || cleanPath === '/typing-test') return
+
     let metaDesc = document.querySelector('meta[name="description"]')
     let canonical = document.querySelector('link[rel="canonical"]')
     if (!canonical) {
@@ -1415,18 +1438,32 @@ export default function App() {
   const formattedToolCount = String(tools.length).padStart(2, '0')
 
   return (
-    <div className="app-shell" data-theme={theme}>
+    <div className={`app-shell ${!isSidebarOpen ? 'is-collapsed' : ''}`} data-theme={theme}>
       <aside className="sidebar">
-        <button className="brand" onClick={() => navigate('/')} aria-label="Wordflow home">
-          <img src={theme === 'dark' ? '/wordflow-logo-dark.svg' : '/wordflow-logo.svg'} alt="Wordflow" />
-        </button>
-        <div className="side-label">WORKSPACE</div>
-        <a href="/" className={`nav-item ${currentPath === '/' ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/') }}>
-          <Home size={17}/>Overview
-        </a>
-        <a href="/blog" className={`nav-item ${isBlogIndex || isBlogPost ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/blog') }}>
-          <BookOpen size={17}/>Blog
-        </a>
+        <div className="sidebar-inner">
+          <button className="brand" onClick={() => navigate('/')} aria-label="Wordflow home">
+            <img src={theme === 'dark' ? '/wordflow-logo-dark.svg' : '/wordflow-logo.svg'} alt="Wordflow" />
+          </button>
+          <div className="side-label">WORKSPACE</div>
+          <a href="/" className={`nav-item ${currentPath === '/' ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/') }}>
+            <Home size={17}/><span>Overview</span>
+          </a>
+          <a href="/blog" className={`nav-item ${isBlogIndex || isBlogPost ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/blog') }}>
+            <BookOpen size={17}/><span>Blog</span>
+          </a>
+          <a
+            href="/typing-test"
+            className={`nav-item ${cleanPath === '/typing-test' ? 'active' : ''}`}
+            onClick={(e) => { e.preventDefault(); navigate('/typing-test') }}
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <rect width="20" height="16" x="2" y="4" rx="2" ry="2"/>
+              <path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/>
+              <path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/>
+              <path d="M7 16h10"/>
+            </svg>
+            <span>Typing Test</span>
+          </a>
         <div className="side-label tools-label">YOUR TOOLS <span>{formattedToolCount}</span></div>
         <nav className="tool-nav">
           {tools.map(tool => {
@@ -1449,15 +1486,30 @@ export default function App() {
             <strong>Your text stays yours.</strong>
             <p>Everything runs locally in your browser. No uploads, no accounts.</p>
           </div>
-          <div className="sidebar-foot">MADE FOR EVERYDAY WORK <span>·</span> 2026</div>
+            <div className="sidebar-foot">MADE FOR EVERYDAY WORK <span>·</span> 2026</div>
+          </div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span><span>/</span>
-            <strong>{currentPath === '/about' ? 'About' : currentPath === '/privacy-policy' ? 'Privacy Policy' : currentPath === '/terms-of-use' ? 'Terms of Use' : isBlogIndex ? 'Blog' : isBlogPost ? 'Article' : selectedTool?.name || 'Overview'}</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className={`sidebar-dock-btn ${isSidebarOpen ? 'is-open' : 'is-closed'}`}
+              aria-label={isSidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+              title={isSidebarOpen ? 'Collapse sidebar (Ctrl+B)' : 'Expand sidebar (Ctrl+B)'}
+            >
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="5" ry="5" />
+                <line className="dock-indicator" x1="8.5" y1="7.5" x2="8.5" y2="16.5" />
+              </svg>
+            </button>
+            <div className="breadcrumb">
+              <span>Workspace</span><span>/</span>
+              <strong>{currentPath === '/about' ? 'About' : currentPath === '/privacy-policy' ? 'Privacy Policy' : currentPath === '/terms-of-use' ? 'Terms of Use' : currentPath === '/typing-test' ? 'Typing Test' : isBlogIndex ? 'Blog' : isBlogPost ? 'Article' : selectedTool?.name || 'Overview'}</strong>
+            </div>
           </div>
           <div className="top-actions">
             <a 
@@ -1491,7 +1543,7 @@ export default function App() {
           <PrivacyPolicyView onNavigate={navigate} />
         ) : currentPath === '/terms-of-use' ? (
           <TermsOfUseView onNavigate={navigate} />
-        ) : isBlogIndex ? (
+        ) : isTypingTest ? (<TypingTest isSettingsOpen={isTypingSettingsOpen} onToggleSettings={() => setIsTypingSettingsOpen(prev => !prev)} onCloseSettings={() => setIsTypingSettingsOpen(false)} />) : isBlogIndex ? (
           <BlogIndexView onNavigate={navigate} />
         ) : isBlogPost ? (
           <BlogPostView slug={activeBlogPostSlug} onNavigate={navigate} />
@@ -1499,19 +1551,10 @@ export default function App() {
           <ToolPanel key={selectedTool.id} tool={selectedTool} onBack={() => navigate('/')} onNavigate={navigate} />
         ) : (
           <div className="dashboard">
-            <section className="welcome-row">
-              <div>
-                <div className="eyebrow">YOUR PERSONAL TEXT WORKSPACE</div>
-                <h1>Make text work <span>better.</span></h1>
-                <p>Simple tools to clean, compare, count and shape your words.<br/>No clutter. No sign-up. Just get things done.</p>
-              </div>
-              <div className="welcome-art">
-                <div className="art-card art-one"><AlignLeft size={20}/><span>Clean text</span><i>•••</i></div>
-                <div className="art-card art-two"><ArrowLeftRight size={20}/><span>Compare</span><i>↔</i></div>
-                <div className="art-card art-three"><Hash size={20}/><span>Count words</span><i>124</i></div>
-                <div className="art-orbit"/>
-              </div>
-            </section>
+            <blockquote className="editorial-quote">
+              <h1>Make text work <span>better.</span></h1>
+              <p>Simple tools to clean, compare, count and shape your words — no clutter, no sign-up.</p>
+            </blockquote>
             
             <div className="section-heading">
               <div>
