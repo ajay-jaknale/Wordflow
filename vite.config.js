@@ -9,6 +9,7 @@ export default defineConfig({
       hostname: 'https://www.getwordflow.com',
       dynamicRoutes: [
         '/',
+        '/typing-test',
         '/word-counter',
         '/text-cleaner',
         '/remove-duplicate-lines',
