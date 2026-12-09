@@ -1347,7 +1347,7 @@ export default function App() {
   const [theme, setTheme] = useState(() => localStorage.getItem('wordflow-theme') || 'light')
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All tools')
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => { const p = window.location.pathname.replace(/\/+$/, '') || '/'; return p === '/typing-test' ? false : localStorage.getItem('wf-sidebar-open') !== 'false'; }); const [isTypingSettingsOpen, setIsTypingSettingsOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => { const p = window.location.pathname.replace(/\/+$/, '') || '/'; return p === '/typing-test' || window.innerWidth <= 900 ? false : localStorage.getItem('wf-sidebar-open') !== 'false'; }); const [isTypingSettingsOpen, setIsTypingSettingsOpen] = useState(false);
 
   const toggleSidebar = () => {
     setIsSidebarOpen(prev => {
@@ -1378,6 +1378,7 @@ export default function App() {
     window.history.pushState({}, '', path)
     setCurrentPath(path)
     window.scrollTo(0, 0)
+    if (window.innerWidth <= 900) setIsSidebarOpen(false)
   }
 
   const changeTheme = () => {
@@ -1439,6 +1440,7 @@ export default function App() {
 
   return (
     <div className={`app-shell ${!isSidebarOpen ? 'is-collapsed' : ''}`} data-theme={theme}>
+      <div className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} />
       <aside className="sidebar">
         <div className="sidebar-inner">
           <button className="brand" onClick={() => navigate('/')} aria-label="Wordflow home">
@@ -1493,7 +1495,7 @@ export default function App() {
 
       <main className="main-area">
         <header className="topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="topbar-left">
             <button
               type="button"
               onClick={toggleSidebar}
