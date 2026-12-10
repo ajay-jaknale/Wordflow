@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState, useEffect } from 'react'
 import {
   AlignLeft, ArrowLeft, ArrowLeftRight, ArrowUpRight, BookOpen, Check,
-  ChevronDown, Clipboard, Clock3, Code2, Coffee, Copy, Download, FileCode2, FileText, Hash, Home,
+  ChevronDown, Clipboard, Clock3, Code2, Coffee, Copy, Download, FileCode2, FileText, Gamepad2, Hash, Home,
   Layers3, ListFilter, Moon, RotateCcw, Search, Settings2, ShieldCheck,
   Sparkles, Sun, Trash2, Type, Upload, X
 } from 'lucide-react'
@@ -11,6 +11,7 @@ import TurndownService from 'turndown'
 import NewToolBody from './NewToolBodies'
 import { newTools, variantSpecs } from './extraTools'
 import TypingTest from './TypingTest'
+import Games, { GAMES_LIST } from "./Games";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker
 
@@ -625,7 +626,7 @@ function EmptyState({ text = 'Your result will appear here.' }) {
   return <div className="empty-state"><div className="empty-icon"><Sparkles size={19}/></div><p>{text}</p></div>
 }
 
-function AdContainer() {
+export function AdContainer() {
   useEffect(() => {
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
@@ -1348,6 +1349,8 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All tools')
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => { const p = window.location.pathname.replace(/\/+$/, '') || '/'; return p === '/typing-test' || window.innerWidth <= 900 ? false : localStorage.getItem('wf-sidebar-open') !== 'false'; }); const [isTypingSettingsOpen, setIsTypingSettingsOpen] = useState(false);
+  const [menuMode, setMenuMode] = useState('main')
+  const [searchExpanded, setSearchExpanded] = useState(false)
 
   const toggleSidebar = () => {
     setIsSidebarOpen(prev => {
@@ -1380,6 +1383,7 @@ export default function App() {
     window.scrollTo(0, 0)
     if (window.innerWidth <= 900) setIsSidebarOpen(false)
   }
+  const handleSelectGame = (gameId) => navigate(gameId ? `/${gameId}` : '/games')
 
   const changeTheme = () => {
     setTheme(current => {
@@ -1390,6 +1394,9 @@ export default function App() {
   }
 
   const cleanPath = currentPath.length > 1 ? currentPath.replace(/\/+$/, '') : currentPath; const isTypingTest = cleanPath === '/typing-test'; useEffect(() => { if (isTypingTest) { setIsSidebarOpen(false); document.title = 'Typing Test — Calm, Distraction-Free Speed & Rhythm | Wordflow'; const m = document.querySelector('meta[name="description"]'); if (m) m.setAttribute('content', 'Practice typing in a calm, distraction-free environment with zero live timer clutter. Measure your WPM, accuracy, and rhythm online.'); } }, [isTypingTest]);
+  const gameMatch = GAMES_LIST.find((g) => cleanPath === `/${g.id}`)
+  const isGames = cleanPath === '/games' || Boolean(gameMatch)
+  const selectedGameId = gameMatch ? gameMatch.id : null
   const selectedTool = allPages.find(t => t.path === cleanPath)
   const isBlogIndex = currentPath === '/blog'
   const isBlogPost = currentPath.startsWith('/blog/')
@@ -1425,11 +1432,17 @@ export default function App() {
     } else if (currentPath === '/terms-of-use') {
       document.title = 'Terms of Use — Wordflow'
       if (metaDesc) metaDesc.setAttribute('content', 'Review the terms and conditions for using Wordflow text utilities.')
+    } else if (gameMatch) {
+      document.title = gameMatch.seoTitle
+      if (metaDesc) metaDesc.setAttribute('content', gameMatch.seoDesc)
+    } else if (cleanPath === '/games') {
+      document.title = '5 Free Browser Brain Games [No Login] – Wordflow'
+      if (metaDesc) metaDesc.setAttribute('content', 'Take a 2-minute cognitive break. Play Word Guess, Word Connections, Mini Sudoku, Zen 2048 & Reaction Speed tests free in your browser—no sign-up.')
     } else {
       document.title = 'Wordflow — Free Private Online Text Utilities & Tools'
       if (metaDesc) metaDesc.setAttribute('content', 'Simple, private text tools to clean, compare, count and format text directly in your browser.')
     }
-  }, [currentPath, selectedTool, isBlogIndex, isBlogPost, currentBlogPostData])
+  }, [currentPath, cleanPath, gameMatch, selectedTool, isBlogIndex, isBlogPost, currentBlogPostData])
 
   const filteredTools = tools.filter(tool => 
     (category === 'All tools' || tool.tag === category) && 
@@ -1438,56 +1451,108 @@ export default function App() {
 
   const formattedToolCount = String(tools.length).padStart(2, '0')
 
+  const [sidebarQuery, setSidebarQuery] = useState('')
+
+  const sidebarSearchMatches = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase()
+    if (!q) return []
+    return [
+      { id: 'typing-test', name: 'Typing Test', badge: 'Studio', onSelect: () => navigate('/typing-test') },
+      ...tools.map((t) => ({ id: t.id, name: t.name, badge: t.tag, onSelect: () => { setMenuMode('text-tools'); navigate(t.path) } })),
+      ...GAMES_LIST.map((g) => ({ id: g.id, name: g.name, badge: 'Game', onSelect: () => { setMenuMode('games'); handleSelectGame(g.id) } })),
+    ]
+      .filter((item) => `${item.name} ${item.badge}`.toLowerCase().includes(q))
+      .sort((a, b) => (a.name.toLowerCase().startsWith(q) ? 0 : 1) - (b.name.toLowerCase().startsWith(q) ? 0 : 1))
+  }, [sidebarQuery, tools])
+
+  const visibleSidebarMatches = searchExpanded ? sidebarSearchMatches : sidebarSearchMatches.slice(0, 2)
+  const hiddenSidebarMatchesCount = sidebarSearchMatches.length - 2
+
   return (
     <div className={`app-shell ${!isSidebarOpen ? 'is-collapsed' : ''}`} data-theme={theme}>
       <div className={`sidebar-backdrop ${isSidebarOpen ? 'is-visible' : ''}`} onClick={() => setIsSidebarOpen(false)} />
       <aside className="sidebar">
         <div className="sidebar-inner">
-          <button className="brand" onClick={() => navigate('/')} aria-label="Wordflow home">
-            <img src={theme === 'dark' ? '/wordflow-logo-dark.svg' : '/wordflow-logo.svg'} alt="Wordflow" />
-          </button>
-          <div className="side-label">WORKSPACE</div>
-          <a href="/" className={`nav-item ${currentPath === '/' ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/') }}>
-            <Home size={17}/><span>Overview</span>
-          </a>
-          <a href="/blog" className={`nav-item ${isBlogIndex || isBlogPost ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/blog') }}>
-            <BookOpen size={17}/><span>Blog</span>
-          </a>
-          <a
-            href="/typing-test"
-            className={`nav-item ${cleanPath === '/typing-test' ? 'active' : ''}`}
-            onClick={(e) => { e.preventDefault(); navigate('/typing-test') }}
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <rect width="20" height="16" x="2" y="4" rx="2" ry="2"/>
-              <path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/>
-              <path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/>
-              <path d="M7 16h10"/>
-            </svg>
-            <span>Typing Test</span>
-          </a>
-        <div className="side-label tools-label">YOUR TOOLS <span>{formattedToolCount}</span></div>
-        <nav className="tool-nav">
-          {tools.map(tool => {
-            const Icon = tool.icon
-            return (
-              <a
-                key={tool.id}
-                href={tool.path}
-                className={`nav-item ${currentPath === tool.path ? 'active' : ''}`}
-                onClick={(e) => { e.preventDefault(); navigate(tool.path) }}
-              >
-                <Icon size={17}/><span>{tool.name}</span>
-              </a>
-            )
-          })}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="privacy-card">
-            <ShieldCheck size={18}/>
-            <strong>Your text stays yours.</strong>
-            <p>Everything runs locally in your browser. No uploads, no accounts.</p>
+          {menuMode === 'main' ? (
+            <button className="brand" onClick={() => navigate('/')} aria-label="Wordflow home"><img src={theme === 'dark' ? '/wordflow-logo-dark.svg' : '/wordflow-logo.svg'} alt="Wordflow" /></button>
+          ) : (
+            <button type="button" className="nav-item" onClick={() => setMenuMode('main')} style={{ fontWeight: '600', marginBottom: '6px' }}><ArrowLeft size={17} /><span>Main Menu</span></button>
+          )}
+
+          <div style={{ margin: '6px 0 8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: '10px', border: '1px solid var(--line)', background: 'var(--surface-2)' }}>
+              <Search size={14} style={{ color: 'var(--muted)', flexShrink: 0 }} />
+              <input value={sidebarQuery} onChange={(e) => { setSidebarQuery(e.target.value); setSearchExpanded(false) }} placeholder="Search tools or games..." style={{ width: '100%', border: 'none', background: 'transparent', color: 'var(--text)', fontSize: '12px', outline: 'none' }} />
+              {sidebarQuery && <button type="button" onClick={() => { setSidebarQuery(''); setSearchExpanded(false) }} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: 0, display: 'flex' }}><X size={13} /></button>}
+            </div>
+
+            {sidebarQuery.trim() !== '' && (
+              <div style={{ marginTop: '6px', padding: '6px', borderRadius: '10px', border: '1px solid var(--line)', background: 'var(--surface-solid)', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                {sidebarSearchMatches.length === 0 ? (
+                  <span style={{ fontSize: '11px', color: 'var(--muted)', padding: '4px 6px' }}>No matches found</span>
+                ) : (
+                  <>
+                    {visibleSidebarMatches.map((item) => (
+                      <button key={item.id} type="button" onClick={() => { item.onSelect(); setSidebarQuery(''); setSearchExpanded(false) }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', padding: '6px 8px', borderRadius: '7px', border: 'none', background: 'transparent', color: 'var(--text)', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</span>
+                        <span style={{ fontSize: '10px', color: 'var(--muted)', marginLeft: '6px', flexShrink: 0 }}>{item.badge}</span>
+                      </button>
+                    ))}
+                    {hiddenSidebarMatchesCount > 0 && <button type="button" onClick={() => setSearchExpanded((p) => !p)} style={{ width: '100%', padding: '5px', borderRadius: '7px', border: '1px solid var(--line)', background: 'var(--surface-2)', color: 'var(--accent)', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>{searchExpanded ? 'Show less' : `+ ${hiddenSidebarMatchesCount} more`}</button>}
+                  </>
+                )}
+              </div>
+            )}
           </div>
+
+          {menuMode !== 'main' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--muted)', padding: '4px 6px 8px' }}>
+              <button type="button" onClick={() => setMenuMode('main')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text)', fontWeight: '600', fontSize: '11px', cursor: 'pointer' }}>Home</button>
+              <span>›</span>
+              <span style={{ color: 'var(--accent)', fontWeight: '600' }}>{menuMode === 'text-tools' ? 'Text Utilities' : 'Games'}</span>
+            </div>
+          )}
+
+          {menuMode === 'main' && (
+            <>
+              <div className="side-label">WORKSPACE</div>
+              <a href="/" className={`nav-item ${currentPath === '/' ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/') }}><Home size={17} /><span>Overview</span></a>
+              <a href="/typing-test" className={`nav-item ${cleanPath === '/typing-test' ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/typing-test') }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" ry="2" /><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10" /></svg>
+                <span>Typing Test</span>
+              </a>
+              <button type="button" className={`nav-item ${selectedTool ? 'active' : ''}`} onClick={() => { setMenuMode('text-tools'); if (selectedTool || isTypingTest || isGames) navigate('/') }} style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', justifyContent: 'space-between' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Layers3 size={17} /><span>Text Utilities</span></span>
+                <span style={{ fontSize: '11px', opacity: 0.7 }}>{formattedToolCount} ›</span>
+              </button>
+              <button type="button" className={`nav-item ${isGames ? 'active' : ''}`} onClick={() => { setMenuMode('games'); navigate('/games') }} style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', justifyContent: 'space-between' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Gamepad2 size={17} /><span>Games</span></span>
+                <span style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: '600' }}>{String(GAMES_LIST.length).padStart(2, '0')} ›</span>
+              </button>
+            </>
+          )}
+
+          {menuMode === 'text-tools' && (
+            <>
+              <div className="side-label tools-label">TEXT UTILITIES <span>{formattedToolCount}</span></div>
+              <nav className="tool-nav">
+                {tools.map((t) => { const Icon = t.icon; return <a key={t.id} href={t.path} className={`nav-item ${currentPath === t.path ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate(t.path) }}><Icon size={17} /><span>{t.name}</span></a> })}
+              </nav>
+            </>
+          )}
+
+          {menuMode === 'games' && (
+            <>
+              <div className="side-label tools-label">GAMES <span>{String(GAMES_LIST.length).padStart(2, '0')}</span></div>
+              <nav className="tool-nav">
+                {GAMES_LIST.map((g) => <a key={g.id} href={`/${g.id}`} className={`nav-item ${selectedGameId === g.id ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); handleSelectGame(g.id) }}><Gamepad2 size={16} /><span>{g.name}</span></a>)}
+              </nav>
+            </>
+          )}
+
+          <div className="sidebar-bottom">
+            {menuMode === 'main' && <a href="/blog" className={`nav-item ${isBlogIndex || isBlogPost ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate('/blog') }}><BookOpen size={17} /><span>Blog</span></a>}
+            <div className="privacy-card"><ShieldCheck size={18} /><strong>Your text stays yours.</strong><p>Everything runs locally in your browser. No uploads, no accounts.</p></div>
             <div className="sidebar-foot">MADE FOR EVERYDAY WORK <span>·</span> 2026</div>
           </div>
         </div>
@@ -1510,7 +1575,7 @@ export default function App() {
             </button>
             <div className="breadcrumb">
               <span>Workspace</span><span>/</span>
-              <strong>{currentPath === '/about' ? 'About' : currentPath === '/privacy-policy' ? 'Privacy Policy' : currentPath === '/terms-of-use' ? 'Terms of Use' : currentPath === '/typing-test' ? 'Typing Test' : isBlogIndex ? 'Blog' : isBlogPost ? 'Article' : selectedTool?.name || 'Overview'}</strong>
+              <strong>{currentPath === '/about' ? 'About' : currentPath === '/privacy-policy' ? 'Privacy Policy' : currentPath === '/terms-of-use' ? 'Terms of Use' : currentPath === '/typing-test' ? 'Typing Test' : gameMatch ? gameMatch.name : currentPath === '/games' ? 'Games' : isBlogIndex ? 'Blog' : isBlogPost ? 'Article' : selectedTool?.name || 'Overview'}</strong>
             </div>
           </div>
           <div className="top-actions">
@@ -1539,7 +1604,12 @@ export default function App() {
           </div>
         </header>
 
-        {currentPath === '/about' ? (
+      <div style={{ display: isGames ? 'block' : 'none' }}>
+          <Games selectedGameId={selectedGameId} onSelectGame={handleSelectGame} />
+        </div>
+
+      {!isGames && (
+       currentPath === '/about' ? (
           <AboutView onNavigate={navigate} />
         ) : currentPath === '/privacy-policy' ? (
           <PrivacyPolicyView onNavigate={navigate} />
@@ -1636,7 +1706,7 @@ export default function App() {
               <p style={{ margin: 0, fontSize: '9px', opacity: 0.8 }}>© 2026 Wordflow. All rights reserved.</p>
             </footer>
           </div>
-        )}
+        ))}
       </main>
     </div>
   )
