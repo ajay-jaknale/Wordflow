@@ -736,7 +736,7 @@ export function AdContainer() {
       }}>
         Advertisement
       </span>
-      <div style={{ width: '100%', height: '60px', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+      <div style={{ width: '100%', minHeight: '90px', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
         <ins className="adsbygoogle"
              style={{ display: 'inline-block', width: '100%', height: '60px' }}
              data-ad-client="ca-pub-4514134309099083"
@@ -973,13 +973,34 @@ function BlogPostView({ slug, onNavigate }) {
 
 function AboutView({ onNavigate }) {
   return (
-    <div className="tool-page" style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 20px', lineHeight: '1.7', color: 'var(--muted)' }}>
+    <div className="tool-page" style={{ maxWidth: '800px', margin: '0 auto', padding: '40px 20px', lineHeight: '1.7' }}>
       <h1 style={{ color: 'var(--text)', marginBottom: '8px' }}>About Wordflow</h1>
-      <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--accent)', marginBottom: '24px' }}>Make every word work better.</p>
-      <p style={{ fontSize: '13px', marginBottom: '20px' }}>
-        Wordflow is a collection of simple, free online text tools designed to make everyday writing and text editing easier. Whether you're preparing a document, cleaning copied text, comparing two versions, or checking your word count, Wordflow helps you get things done without complicated software.
+      <p style={{ fontSize: '14px', fontWeight: '600', color: 'var(--accent)', marginBottom: '24px' }}>
+        Simple text tools that never leave your browser.
       </p>
-      <div><button className="button primary" onClick={() => onNavigate('/')}>Back to Tools</button></div>
+      <p style={{ fontSize: '13px', marginBottom: '16px', color: 'var(--muted)' }}>
+        Back in college, I used online text tools all the time—checking word counts, cleaning up broken PDF lines, comparing drafts, and formatting assignments. Most of them worked fine, until I had a personal document I didn&rsquo;t feel comfortable uploading to a random server.
+      </p>
+      <p style={{ fontSize: '13px', marginBottom: '16px', color: 'var(--muted)' }}>
+        That&rsquo;s really why I built Wordflow. I wanted a calm, fast workspace with the everyday tools I actually needed, where everything runs locally inside your browser. No file uploads, no hidden databases, no accounts—just paste your text, get what you need done, and close the tab knowing your document stayed on your own device.
+      </p>
+      <p style={{ fontSize: '13px', marginBottom: '24px', color: 'var(--muted)' }}>
+        Built and maintained independently by{' '}
+        <a
+          href="https://github.com/ajay-jaknale"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: 'var(--text)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+        >
+          Ajay Jaknale
+        </a>
+        .
+      </p>
+      <div>
+        <button className="button primary" onClick={() => onNavigate('/')}>
+          Back to Tools
+        </button>
+      </div>
     </div>
   )
 }
@@ -1310,6 +1331,77 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
+      {ui === 'counter' && (
+        <section
+          className="panel full-width"
+          style={{
+            marginTop: '24px',
+            padding: '24px 28px',
+            lineHeight: '1.7',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+            <h2 style={{ fontSize: '18px', color: 'var(--text)', margin: 0 }}>
+              Word &amp; Character Count Benchmarks
+            </h2>
+            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Last updated: December 2026</span>
+          </div>
+          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '0 0 18px 0' }}>
+            Different formats have widely accepted length targets. Use the table below to see how your current draft compares to typical standards for articles, academic writing, resumes, and emails.
+          </p>
+
+          <div style={{ overflowX: 'auto', marginBottom: '20px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--text)' }}>
+                  <th style={{ padding: '8px 10px' }}>Document Type</th>
+                  <th style={{ padding: '8px 10px' }}>Typical Word Count</th>
+                  <th style={{ padding: '8px 10px' }}>Estimated Pages (Double-Spaced)</th>
+                </tr>
+              </thead>
+              <tbody style={{ color: 'var(--muted)' }}>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Professional Email</td>
+                  <td style={{ padding: '8px 10px' }}>~50–150 words</td>
+                  <td style={{ padding: '8px 10px' }}>~0.2–0.5 pages</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Resume / Cover Letter</td>
+                  <td style={{ padding: '8px 10px' }}>~250–600 words</td>
+                  <td style={{ padding: '8px 10px' }}>~1 page (single-spaced)</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>College Application Essay</td>
+                  <td style={{ padding: '8px 10px' }}>~500–650 words</td>
+                  <td style={{ padding: '8px 10px' }}>~2–2.5 pages</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Standard Blog Post / Guide</td>
+                  <td style={{ padding: '8px 10px' }}>~1,000–2,000 words</td>
+                  <td style={{ padding: '8px 10px' }}>~4–8 pages</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style={{ fontSize: '15px', color: 'var(--text)', marginBottom: '10px' }}>Frequently Asked Questions</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>How many words is a 1-page essay?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>In standard 12-point Times New Roman or Arial with 1-inch margins, one single-spaced page is roughly 500 words, while one double-spaced page is roughly 250 words.</p>
+            </div>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>How is keyword density calculated?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>Keyword density shows how often a word appears divided by your total word count. Common filler words (like &ldquo;the&rdquo;, &ldquo;and&rdquo;, &ldquo;is&rdquo;) are excluded so you can spot overused terms cleanly.</p>
+            </div>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>Is my writing saved or uploaded to a server?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>No. All counting runs locally in your browser, and your draft is auto-saved only to your own device&rsquo;s local storage.</p>
+            </div>
+          </div>
+        </section>
+      )}
+
 
       {ui === 'duplicates' && (
         <div className="workspace-grid two-col">
@@ -1383,7 +1475,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
       )}
 
 
-            {ui === 'pdf' && (
+      {ui === 'pdf' && (
         <div className="workspace-grid two-col">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
@@ -1489,6 +1581,81 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           </section>
         </div>
       )}
+      {ui === 'reading' && (
+        <section
+          className="panel full-width"
+          style={{
+            marginTop: '24px',
+            padding: '24px 28px',
+            lineHeight: '1.7',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+            <h2 style={{ fontSize: '18px', color: 'var(--text)', margin: 0 }}>
+              {tool.path === '/speaking-time-calculator' ? 'Speaking Speed & Speech Length Guide' : 'Reading & Speaking Speed Guide'}
+            </h2>
+            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Last updated: December 2026</span>
+          </div>
+          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '0 0 18px 0' }}>
+            Most people speak slower than they read silently. Use these standard words-per-minute (WPM) benchmarks to time a presentation, podcast script, YouTube voiceover, or wedding toast accurately without rushing.
+          </p>
+
+          <div style={{ overflowX: 'auto', marginBottom: '20px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--text)' }}>
+                  <th style={{ padding: '8px 10px' }}>Context</th>
+                  <th style={{ padding: '8px 10px' }}>Typical Pace (WPM)</th>
+                  <th style={{ padding: '8px 10px' }}>5-Minute Word Count</th>
+                  <th style={{ padding: '8px 10px' }}>10-Minute Word Count</th>
+                </tr>
+              </thead>
+              <tbody style={{ color: 'var(--muted)' }}>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Slow &amp; Deliberate (Toasts, Training)</td>
+                  <td style={{ padding: '8px 10px' }}>~100–120 WPM</td>
+                  <td style={{ padding: '8px 10px' }}>~500–600 words</td>
+                  <td style={{ padding: '8px 10px' }}>~1,000–1,200 words</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Conversational / Speech</td>
+                  <td style={{ padding: '8px 10px' }}>~130 WPM</td>
+                  <td style={{ padding: '8px 10px' }}>~650 words</td>
+                  <td style={{ padding: '8px 10px' }}>~1,300 words</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Presentations &amp; Audiobooks</td>
+                  <td style={{ padding: '8px 10px' }}>~150–160 WPM</td>
+                  <td style={{ padding: '8px 10px' }}>~750–800 words</td>
+                  <td style={{ padding: '8px 10px' }}>~1,500–1,600 words</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Silent Reading (Average Adult)</td>
+                  <td style={{ padding: '8px 10px' }}>~200–250 WPM</td>
+                  <td style={{ padding: '8px 10px' }}>~1,000–1,250 words</td>
+                  <td style={{ padding: '8px 10px' }}>~2,000–2,500 words</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style={{ fontSize: '15px', color: 'var(--text)', marginBottom: '10px' }}>Frequently Asked Questions</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>How many words is a 5-minute speech?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>At a comfortable conversational pace of ~130 WPM, a 5-minute speech is typically around 650 words. If you plan to pause for applause or slides, aim for ~550–600 words.</p>
+            </div>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>How many words is a 10-minute presentation?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>Most 10-minute talks fall between ~1,200 and 1,500 words depending on how much time you spend explaining visuals or answering quick questions.</p>
+            </div>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>Is my script uploaded anywhere when I paste it?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>No. All word counts and time estimates are calculated locally in your browser—your draft stays on your device.</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {ui === 'social' && (
         <div className="workspace-grid">
@@ -1533,6 +1700,82 @@ function ToolPanel({ tool, onBack, onNavigate }) {
             <div className="tip-box"><ShieldCheck size={17} /><span>These are general text-length limits. Platform rules and counting methods can change.</span></div>
           </section>
         </div>
+      )}
+
+      {ui === 'social' && (
+        <section
+          className="panel full-width"
+          style={{
+            marginTop: '24px',
+            padding: '24px 28px',
+            lineHeight: '1.7',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+            <h2 style={{ fontSize: '18px', color: 'var(--text)', margin: 0 }}>
+              Social Media Character Limits &amp; Truncation Guide
+            </h2>
+            <span style={{ fontSize: '11px', color: 'var(--muted)' }}>Last updated: December 2026</span>
+          </div>
+          <p style={{ fontSize: '13px', color: 'var(--muted)', margin: '0 0 18px 0' }}>
+            Platforms enforce both maximum character limits and earlier &ldquo;See more&rdquo; cutoffs in the feed. Use these typical benchmarks to keep your hook visible before the fold.
+          </p>
+
+          <div style={{ overflowX: 'auto', marginBottom: '20px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--line)', color: 'var(--text)' }}>
+                  <th style={{ padding: '8px 10px' }}>Platform</th>
+                  <th style={{ padding: '8px 10px' }}>Max Limit</th>
+                  <th style={{ padding: '8px 10px' }}>Key Truncation / Counting Note</th>
+                </tr>
+              </thead>
+              <tbody style={{ color: 'var(--muted)' }}>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>X (Twitter)</td>
+                  <td style={{ padding: '8px 10px' }}>280 chars (standard)</td>
+                  <td style={{ padding: '8px 10px' }}>Links typically count as ~23 chars via t.co; Premium allows longer posts</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Threads</td>
+                  <td style={{ padding: '8px 10px' }}>500 chars</td>
+                  <td style={{ padding: '8px 10px' }}>Best kept concise for single-card mobile reading</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>Instagram Caption</td>
+                  <td style={{ padding: '8px 10px' }}>2,200 chars</td>
+                  <td style={{ padding: '8px 10px' }}>Feed usually truncates after ~125 chars with &ldquo;...more&rdquo;</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>LinkedIn Post</td>
+                  <td style={{ padding: '8px 10px' }}>3,000 chars</td>
+                  <td style={{ padding: '8px 10px' }}>Mobile &amp; desktop feeds typically fold around ~140–210 chars</td>
+                </tr>
+                <tr style={{ borderBottom: '1px solid var(--line)' }}>
+                  <td style={{ padding: '8px 10px', color: 'var(--text)', fontWeight: 500 }}>YouTube Description</td>
+                  <td style={{ padding: '8px 10px' }}>5,000 chars</td>
+                  <td style={{ padding: '8px 10px' }}>First ~100–150 chars appear above the fold on watch pages</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style={{ fontSize: '15px', color: 'var(--text)', marginBottom: '10px' }}>Frequently Asked Questions</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>Do spaces and line breaks count toward character limits?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>Yes—most social networks count spaces, punctuation, and line breaks as characters, and emojis can sometimes count as 2 or more characters depending on encoding.</p>
+            </div>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>How long should my opening hook be?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>Aim to put your main point inside the first ~125 characters so it displays cleanly on Instagram, LinkedIn, and YouTube before any &ldquo;See more&rdquo; cutoff.</p>
+            </div>
+            <div>
+              <strong style={{ display: 'block', color: 'var(--text)', marginBottom: '2px' }}>Is my draft post saved or sent anywhere?</strong>
+              <p style={{ margin: 0, color: 'var(--muted)' }}>No. Everything runs locally in your browser so unpublished drafts stay private on your device.</p>
+            </div>
+          </div>
+        </section>
       )}
 
       {ui === 'html-to-markdown' && (
@@ -2063,6 +2306,26 @@ export default function App() {
               </div>
               <p style={{ margin: '0 0 6px 0', fontSize: '10px' }}>Make every word work better. Wordflow is a collection of simple, free online text tools designed to make everyday writing easier.</p>
               <p style={{ margin: 0, fontSize: '9px', opacity: 0.8 }}>© 2026 Wordflow. All rights reserved.</p>
+              <div style={{ fontSize: '12px', color: 'var(--muted)', marginTop: '8px' }}>
+                Built &amp; maintained by{' '}
+                <a
+                  href="https://github.com/ajay-jaknale"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+                >
+                  Ajay Jaknale
+                </a>
+                {' · '}Zero-backend, local-first tools.{' '}
+                <a
+                  href="https://ko-fi.com/studiolineco"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: 'var(--text)', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+                >
+                  Support on Ko-fi
+                </a>
+              </div>
             </footer>
           </div>
         ))}
