@@ -142,6 +142,8 @@ function playKeySound(ctxRef, isError = false, soundType = 'nk_creams') {
 export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSettings }) {
   const [category, setCategory] = useState('words'); // 'words' | 'quotes' | 'calm'
   const [duration, setDuration] = useState(30); // 15 | 30 | 60 | 0 (0 = ∞ zen mode)
+  const [customText, setCustomText] = useState(() => localStorage.getItem('wf-custom-text') || '');
+  const [showCustomModal, setShowCustomModal] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Modular Typing Environment Settings (persisted in localStorage)
@@ -264,6 +266,10 @@ export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSe
   const generateText = useCallback((selectedCategory = category) => {
     let baseWords = [];
 
+    if (selectedCategory === 'custom') {
+      const cleaned = (customText || '').trim().replace(/\s+/g, ' ');
+      return cleaned || 'Paste your own text using the custom button to practice any paragraph, quote, or script.';
+    }
     if (selectedCategory === 'quotes') {
       baseWords = QUOTES[Math.floor(Math.random() * QUOTES.length)].split(' ');
     } else if (selectedCategory === 'calm') {
@@ -317,7 +323,8 @@ export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSe
     });
 
     return transformed.join(' ');
-  }, [category, getSlowestBigrams, includeCaps, includeNumbers, includePunctuation]);
+  }, [category, getSlowestBigrams, includeCaps, includeNumbers, includePunctuation, customText]);
+
 
   const resetTest = useCallback((nextCategory = category) => {
     setTargetText(generateText(nextCategory));
@@ -334,14 +341,18 @@ export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSe
     }, 10);
   }, [generateText, category, isSettingsOpen]);
 
-const handleSelectCategory = (nextCat) => {
+  const handleSelectCategory = (nextCat) => {
     setCategory(nextCat);
     if (nextCat === 'calm') {
       setDuration(0);
+    } else if (nextCat === 'custom') {
+      setDuration(0);
+      if (!customText.trim()) setShowCustomModal(true);
     } else if (duration === 0) {
       setDuration(30);
     }
   };
+
 
   useEffect(() => {
     resetTest(category);
@@ -477,27 +488,48 @@ const handleSelectCategory = (nextCat) => {
       else errors++;
     }
     const wpm = Math.round((correct / 5) / mins);
+    const rawWpm = Math.round((typed.length / 5) / mins);
     const accuracy = typed.length > 0 ? Math.round((correct / typed.length) * 100) : 100;
+
+    // Consistency % from WPM timeline variance (higher = steadier rhythm)
+    let consistency = 100;
+    if (wpmTimeline.length >= 2) {
+      const vals = wpmTimeline.map(p => p.wpm);
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      if (mean > 0) {
+        const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length;
+        const cv = Math.sqrt(variance) / mean;
+        consistency = Math.max(0, Math.min(100, Math.round(100 - cv * 100)));
+      }
+    }
 
     const prevBest = Number(localStorage.getItem('wf-type-pb') || 0);
     const prevLast = Number(localStorage.getItem('wf-type-last') || wpm);
     const personalBest = status === 'finished' ? Math.max(prevBest, wpm) : prevBest;
 
-    if (status === 'finished' && wpm > 0) {
-      localStorage.setItem('wf-type-pb', String(personalBest));
-      localStorage.setItem('wf-type-last', String(wpm));
-    }
-
     return {
       wpm,
+      rawWpm,
       accuracy,
+      consistency,
       correct,
       errors,
       personalBest,
       diffFromLast: wpm - prevLast,
       activeSeconds: Math.round(activeSeconds),
+      slowBigrams: getSlowestBigrams(),
     };
-  }, [status, typed, targetText, duration, elapsed]);
+  }, [status, typed, targetText, duration, elapsed, wpmTimeline, getSlowestBigrams]);
+
+  // Persist PB & last WPM only once when a test finishes
+  useEffect(() => {
+    if (status === 'finished' && results.wpm > 0) {
+      const prevBest = Number(localStorage.getItem('wf-type-pb') || 0);
+      localStorage.setItem('wf-type-pb', String(Math.max(prevBest, results.wpm)));
+      localStorage.setItem('wf-type-last', String(results.wpm));
+    }
+  }, [status]);
+
 
   const [hoverPoint, setHoverPoint] = useState(null);
   const chartBoxRef = useRef(null);
@@ -743,6 +775,58 @@ const handleSelectCategory = (nextCat) => {
         </div>
       </aside>
 
+      {showCustomModal && (
+        <div
+          onClick={() => setShowCustomModal(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 80,
+            background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%', maxWidth: '520px', borderRadius: '14px',
+              border: '1px solid var(--line)', background: 'var(--surface-solid)',
+              padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '15px', color: 'var(--text)' }}>Custom Practice Text</h3>
+              <button type="button" onClick={() => setShowCustomModal(false)} style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer' }}><X size={18} /></button>
+            </div>
+            <textarea
+              rows={6}
+              value={customText}
+              onChange={(e) => setCustomText(e.target.value)}
+              placeholder="Paste any paragraph, essay, speech, or code snippet to practice..."
+              style={{
+                width: '100%', padding: '10px 12px', borderRadius: '10px',
+                border: '1px solid var(--line)', background: 'var(--surface-2)',
+                color: 'var(--text)', fontSize: '13px', resize: 'vertical',
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button type="button" className="wf-btn-secondary" onClick={() => setShowCustomModal(false)}>Cancel</button>
+              <button
+                type="button"
+                className="wf-btn-primary"
+                onClick={() => {
+                  localStorage.setItem('wf-custom-text', customText);
+                  setShowCustomModal(false);
+                  setCategory('custom');
+                  setDuration(0);
+                  resetTest('custom');
+                }}
+              >
+                Use Text
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {status !== 'finished' ? (
         /* ==================== 1. CALM DISTRACTION-FREE TYPING SCREEN ==================== */
         <div className="wf-typing-center">
@@ -765,7 +849,7 @@ const handleSelectCategory = (nextCat) => {
              />
            )}
 
-              {['words', 'quotes', 'calm'].map(cat => (
+              {['words', 'quotes', 'calm', 'custom'].map(cat => (
                 <button
                   type="button"
                   key={cat}
@@ -891,6 +975,15 @@ const handleSelectCategory = (nextCat) => {
               <strong>{results.errors}</strong>
               <span>Errors</span>
             </div>
+            <div className="wf-glass-card">
+              <strong>{results.rawWpm}</strong>
+              <span>Raw WPM</span>
+            </div>
+            <div className="wf-glass-card">
+              <strong>{results.consistency}%</strong>
+              <span>Consistency</span>
+            </div>
+
           </div>
 
           <div className="wf-chart-card">
@@ -958,6 +1051,24 @@ const handleSelectCategory = (nextCat) => {
             <div><Award size={15} /> Personal Best: <strong>{results.personalBest} WPM</strong></div>
             <div><TrendingUp size={15} /> <strong>{results.diffFromLast >= 0 ? `+${results.diffFromLast}` : results.diffFromLast} WPM</strong> vs last test</div>
           </div>
+          
+          {results.slowBigrams.length > 0 && (
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '12px' }}>
+              <span style={{ fontSize: '12px', color: 'var(--muted)', alignSelf: 'center' }}>Slowest pairs:</span>
+              {results.slowBigrams.map(b => (
+                <span
+                  key={b.pair}
+                  style={{
+                    fontSize: '12px', padding: '4px 10px', borderRadius: '999px',
+                    border: '1px solid var(--line)', background: 'var(--surface-2)',
+                    color: 'var(--text)', fontFamily: 'monospace',
+                  }}
+                >
+                  {b.pair} · {b.avg}ms
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="wf-result-actions">
             <button type="button" className="wf-btn-primary" onClick={() => resetTest()}>

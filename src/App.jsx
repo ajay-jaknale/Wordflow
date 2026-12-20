@@ -473,6 +473,66 @@ function countStats(value) {
   return { words, chars: value.length, noSpaces: value.replace(/\s/g, '').length, sentences, paragraphs }
 }
 
+const STOP_WORDS = new Set([
+  'the','be','to','of','and','a','in','that','have','i','it','for','not','on','with','he','as','you',
+  'do','at','this','but','his','by','from','they','we','say','her','she','or','an','will','my','one',
+  'all','would','there','their','what','so','up','out','if','about','who','get','which','go','me',
+  'when','make','can','like','time','no','just','him','know','take','into','your','some','could',
+  'them','see','other','than','then','now','only','come','its','over','also','after','use','two',
+  'how','our','work','well','way','even','new','want','because','any','these','give','most','us','is','are','was','were','been'
+])
+
+function getKeywordDensity(value, limit = 10) {
+  const words = (value.toLowerCase().match(/[a-z0-9']+/g) || []).filter(w => w.length > 2 && !STOP_WORDS.has(w))
+  const total = words.length
+  if (!total) return []
+  const counts = {}
+  for (const w of words) counts[w] = (counts[w] || 0) + 1
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([word, count]) => ({ word, count, pct: ((count / total) * 100).toFixed(1) }))
+}
+
+function getSentenceStats(value) {
+  const raw = value.split(/[.!?]+/).map(s => s.trim()).filter(Boolean)
+  if (!raw.length) return { avg: 0, longest: 0 }
+  const lengths = raw.map(s => s.split(/\s+/).filter(Boolean).length)
+  return {
+    avg: (lengths.reduce((a, b) => a + b, 0) / lengths.length).toFixed(1),
+    longest: Math.max(...lengths)
+  }
+}
+
+function formatDuration(words, wpm) {
+  if (!words) return '0 sec'
+  const totalSec = Math.round((words / wpm) * 60)
+  if (totalSec < 60) return `${totalSec} sec`
+  const min = Math.floor(totalSec / 60)
+  const sec = totalSec % 60
+  return sec ? `${min} min ${sec} sec` : `${min} min`
+}
+
+function diffWordsInline(left = '', right = '') {
+  const a = left.split(/(\s+)/)
+  const b = right.split(/(\s+)/)
+  const max = Math.max(a.length, b.length)
+  const leftParts = []
+  const rightParts = []
+  for (let i = 0; i < max; i++) {
+    const la = a[i] ?? ''
+    const rb = b[i] ?? ''
+    if (la === rb) {
+      if (la) leftParts.push({ text: la, changed: false })
+      if (rb) rightParts.push({ text: rb, changed: false })
+    } else {
+      if (la) leftParts.push({ text: la, changed: true })
+      if (rb) rightParts.push({ text: rb, changed: true })
+    }
+  }
+  return { leftParts, rightParts }
+}
+
 function cleanText(text, opts) {
   let result = text
   if (opts.trimLines) result = result.split('\n').map(line => line.trim()).join('\n')
@@ -960,11 +1020,40 @@ function ToolPanel({ tool, onBack, onNavigate }) {
   const [mdOptions, setMdOptions] = useState({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced', stripScriptsAndStyles: true })
   const [uniqueOnly, setUniqueOnly] = useState(true)
   const [caseSensitive, setCaseSensitive] = useState(false)
+  const [trimBeforeCompare, setTrimBeforeCompare] = useState(true)
+  const [removedCount, setRemovedCount] = useState(0)
+  const [mdView, setMdView] = useState('raw') // raw | preview
   const [fileName, setFileName] = useState('')
+  const [wordGoal, setWordGoal] = useState(() => Number(localStorage.getItem('wf-word-goal')) || 500)
+  const [ignoreWhitespace, setIgnoreWhitespace] = useState(false)
+  const [hideUnchanged, setHideUnchanged] = useState(false)
+  const [customWpm, setCustomWpm] = useState(tool.path === '/speaking-time-calculator' ? 130 : 200)
+  const [targetMinutes, setTargetMinutes] = useState(5)
+  const [keepParagraphs, setKeepParagraphs] = useState(true)
+  
+
+
 
   const stats = useMemo(() => countStats(input), [input])
+    const ui = tool.uiId || tool.id
+  const keywordDensity = useMemo(() => (ui === 'counter' ? getKeywordDensity(input, 10) : []), [input, ui])
+  const sentenceStats = useMemo(() => (ui === 'counter' ? getSentenceStats(input) : { avg: 0, longest: 0 }), [input, ui])
+
+  useEffect(() => {
+    if (ui !== 'counter') return
+    const saved = localStorage.getItem('wf-counter-draft')
+    if (saved && !input) setInput(saved)
+  }, [ui])
+
+  useEffect(() => {
+    if (ui !== 'counter') return
+    localStorage.setItem('wf-counter-draft', input)
+  }, [input, ui])
+
+  useEffect(() => {
+    localStorage.setItem('wf-word-goal', String(wordGoal))
+  }, [wordGoal])
   const Icon = tool.icon
-  const ui = tool.uiId || tool.id
   const siblingPages = allPages.filter(p => p.path !== tool.path && (p.uiId || p.id) === ui)
   const otherTools = tools.filter(p => p.path !== tool.path && (p.uiId || p.id) !== ui)
   const relatedPages = [...siblingPages, ...otherTools].slice(0, 9)
@@ -983,20 +1072,24 @@ function ToolPanel({ tool, onBack, onNavigate }) {
     const result = []
     let removed = 0
     for (const line of lines) {
-      const key = caseSensitive ? line : line.toLocaleLowerCase()
+      const normalized = trimBeforeCompare ? line.trim() : line
+      const key = caseSensitive ? normalized : normalized.toLocaleLowerCase()
       if (uniqueOnly && seen.has(key)) { removed++; continue }
-      seen.add(key); result.push(line)
+      seen.add(key); result.push(normalized)
     }
     setOutput(result.join('\n'))
+    setRemovedCount(removed)
     return removed
   }
+
 
   const handleDocumentImport = (text, name) => {
     setInput(text)
     setFileName(name)
   }
 
-  const diffLines = useMemo(() => {
+    const diffLines = useMemo(() => {
+    const norm = (s) => (ignoreWhitespace ? s.trim().replace(/\s+/g, ' ') : s)
     const a = input.split('\n'), b = second.split('\n')
     const max = Math.max(a.length, b.length)
     const rows = []
@@ -1005,11 +1098,20 @@ function ToolPanel({ tool, onBack, onNavigate }) {
       let status = 'same'
       if (left === undefined) status = 'added'
       else if (right === undefined) status = 'removed'
-      else if (left !== right) status = 'changed'
-      rows.push({ left, right, status, index: i + 1 })
+      else if (norm(left) !== norm(right)) status = 'changed'
+      const inline = status === 'changed' ? diffWordsInline(left, right) : null
+      rows.push({ left, right, status, inline, index: i + 1 })
     }
     return rows
-  }, [input, second])
+  }, [input, second, ignoreWhitespace])
+
+  const diffSummary = useMemo(() => ({
+    added: diffLines.filter(r => r.status === 'added').length,
+    removed: diffLines.filter(r => r.status === 'removed').length,
+    changed: diffLines.filter(r => r.status === 'changed').length,
+  }), [diffLines])
+
+  const visibleDiffLines = hideUnchanged ? diffLines.filter(r => r.status !== 'same') : diffLines
 
   return (
     <div className="tool-page">
@@ -1030,25 +1132,52 @@ function ToolPanel({ tool, onBack, onNavigate }) {
             <div className="inline-actions"><ActionButton onClick={() => setSecond('')}><Trash2 size={15} />Clear text</ActionButton></div>
           </section>
           <section className="panel full-width">
-            <div className="panel-top">
-              <div><h3>Comparison</h3><p>Line-by-line comparison. Added, removed and changed lines are highlighted.</p></div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <DownloadDropdown content={diffLines.map(r => `${r.status.toUpperCase()}: ${r.left || ''} | ${r.right || ''}`).join('\n')} toolId={ui} />
+            <div className="panel-top" style={{ flexWrap: 'wrap', gap: '12px' }}>
+              <div>
+                <h3>Comparison</h3>
+                <p>
+                  {input || second
+                    ? `+${diffSummary.added} added · −${diffSummary.removed} removed · ~${diffSummary.changed} changed`
+                    : 'Line-by-line comparison with inline word highlights.'}
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                <label className="check-row" style={{ margin: 0, fontSize: '12px' }}>
+                  <input type="checkbox" checked={ignoreWhitespace} onChange={e => setIgnoreWhitespace(e.target.checked)} />
+                  <span>Ignore whitespace</span>
+                </label>
+                <label className="check-row" style={{ margin: 0, fontSize: '12px' }}>
+                  <input type="checkbox" checked={hideUnchanged} onChange={e => setHideUnchanged(e.target.checked)} />
+                  <span>Hide unchanged</span>
+                </label>
+                <DownloadDropdown content={visibleDiffLines.map(r => `${r.status.toUpperCase()}: ${r.left || ''} | ${r.right || ''}`).join('\n')} toolId={ui} />
                 <ActionButton onClick={() => { setInput(''); setSecond('') }}><RotateCcw size={15} />Reset</ActionButton>
               </div>
             </div>
             {(input || second) ? (
-              <div className="diff-list">
-                {diffLines.map(row => (
-                  <div key={row.index} className={`diff-row ${row.status}`}>
-                    <span className="line-no">{row.index}</span>
-                    <span className="diff-mark">{row.status === 'added' ? '+' : row.status === 'removed' ? '−' : row.status === 'changed' ? '~' : ' '}</span>
-                    <span>{row.left ?? ''}</span>
-                    <span className="diff-divider" />
-                    <span>{row.right ?? ''}</span>
-                  </div>
-                ))}
-              </div>
+              visibleDiffLines.length > 0 ? (
+                <div className="diff-list">
+                  {visibleDiffLines.map(row => (
+                    <div key={row.index} className={`diff-row ${row.status}`}>
+                      <span className="line-no">{row.index}</span>
+                      <span className="diff-mark">{row.status === 'added' ? '+' : row.status === 'removed' ? '−' : row.status === 'changed' ? '~' : ' '}</span>
+                      <span>
+                        {row.inline
+                          ? row.inline.leftParts.map((p, i) => p.changed ? <mark key={i} style={{ background: 'rgba(201,106,91,0.3)', color: 'var(--text)', borderRadius: '3px', padding: '0 2px' }}>{p.text}</mark> : p.text)
+                          : (row.left ?? '')}
+                      </span>
+                      <span className="diff-divider" />
+                      <span>
+                        {row.inline
+                          ? row.inline.rightParts.map((p, i) => p.changed ? <mark key={i} style={{ background: 'rgba(78,159,122,0.3)', color: 'var(--text)', borderRadius: '3px', padding: '0 2px' }}>{p.text}</mark> : p.text)
+                          : (row.right ?? '')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState text="No differences found—both versions match." />
+              )
             ) : (
               <EmptyState text="Add text to both sides to compare changes." />
             )}
@@ -1065,7 +1194,24 @@ function ToolPanel({ tool, onBack, onNavigate }) {
             <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton></div>
           </section>
           <section className="panel">
-            <div className="panel-top"><div><h3>Cleaning options</h3><p>Choose the formatting changes to apply.</p></div></div>
+            <div className="panel-top"><div><h3>Cleaning options</h3><p>Use a preset or customize the rules.</p></div></div>
+            <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '12px' }}>
+              {[
+                ['Email Fix', { trimLines: true, removeEmpty: false, collapseSpaces: true, collapseBlank: true, smartQuotes: true, removeTrailing: true, lowercase: false, uppercase: false }],
+                ['PDF / Doc Fix', { trimLines: true, removeEmpty: false, collapseSpaces: true, collapseBlank: true, smartQuotes: true, removeTrailing: true, lowercase: false, uppercase: false }],
+                ['Strip Blank Lines', { trimLines: true, removeEmpty: true, collapseSpaces: true, collapseBlank: false, smartQuotes: false, removeTrailing: true, lowercase: false, uppercase: false }],
+              ].map(([label, preset]) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="filter-chip"
+                  onClick={() => { setOptions(preset); setOutput(cleanText(input, preset)) }}
+                  style={{ fontSize: '11px', padding: '4px 10px' }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="option-list">
               {Object.entries({ trimLines: 'Trim spaces at line starts', removeEmpty: 'Remove empty lines', collapseSpaces: 'Collapse repeated spaces', collapseBlank: 'Limit multiple blank lines', smartQuotes: 'Replace curly quotes', removeTrailing: 'Remove trailing spaces', lowercase: 'Convert to lowercase', uppercase: 'Convert to uppercase' }).map(([key, label]) => (
                 <label className="check-row" key={key}>
@@ -1078,7 +1224,14 @@ function ToolPanel({ tool, onBack, onNavigate }) {
           </section>
           <section className="panel full-width">
             <div className="panel-top">
-              <div><h3>Cleaned result</h3><p>{output ? `${countStats(output).words} words · ${output.length} characters` : 'Your cleaned text will appear here.'}</p></div>
+              <div>
+                <h3>Cleaned result</h3>
+                <p>
+                  {output
+                    ? `${countStats(output).words} words · ${output.length} chars (${input.length - output.length >= 0 ? `removed ${input.length - output.length}` : `added ${output.length - input.length}`} chars)`
+                    : 'Your cleaned text will appear here.'}
+                </p>
+              </div>
               {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
             {output ? <pre className="result-text">{output}</pre> : <EmptyState />}
@@ -1086,14 +1239,42 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
+
       {ui === 'counter' && (
         <div className="workspace-grid">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
-            <TextArea label="Enter or paste your text" value={input} onChange={setInput} placeholder="Start typing or paste your text here..." rows={13} />
+            <TextArea label="Enter or paste your text (auto-saved locally)" value={input} onChange={setInput} placeholder="Start typing or paste your text here..." rows={13} />
             {fileName && <div className="file-chip" style={{ marginTop: '8px' }}><FileText size={14} /> {fileName}</div>}
-            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton><CopyButton value={input} /></div>
+            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName(''); localStorage.removeItem('wf-counter-draft') }}><Trash2 size={15} />Clear text</ActionButton><CopyButton value={input} /></div>
+
+            <div style={{ marginTop: '18px', padding: '14px', borderRadius: '12px', border: '1px solid var(--line)', background: 'var(--surface-2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text)' }}>Writing Goal</span>
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {[250, 500, 1000, 2500, 5000].map(g => (
+                    <button key={g} type="button" className={`filter-chip ${wordGoal === g ? 'selected' : ''}`} onClick={() => setWordGoal(g)} style={{ padding: '3px 8px', fontSize: '11px' }}>{g.toLocaleString()}</button>
+                  ))}
+                  <input
+                    type="number"
+                    min={1}
+                    value={wordGoal}
+                    onChange={e => setWordGoal(Math.max(1, Number(e.target.value) || 1))}
+                    style={{ width: '72px', padding: '4px 6px', borderRadius: '6px', border: '1px solid var(--line)', background: 'var(--surface-solid)', color: 'var(--text)', fontSize: '11px' }}
+                    aria-label="Custom word goal"
+                  />
+                </div>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: `${Math.min(100, (stats.words / wordGoal) * 100)}%`, background: stats.words >= wordGoal ? '#4E9F7A' : undefined }} />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: 'var(--muted)', marginTop: '6px' }}>
+                <span>{stats.words.toLocaleString()} / {wordGoal.toLocaleString()} words ({Math.min(100, Math.round((stats.words / wordGoal) * 100))}%)</span>
+                <span>{stats.words >= wordGoal ? 'Goal reached!' : `${(wordGoal - stats.words).toLocaleString()} words remaining`}</span>
+              </div>
+            </div>
           </section>
+
           <section className="panel">
             <div className="panel-top"><div><h3>Text statistics</h3><p>Updates automatically as you type.</p></div><span className="live-pill"><span />Live</span></div>
             <div className="stats-grid">
@@ -1102,12 +1283,33 @@ function ToolPanel({ tool, onBack, onNavigate }) {
               <Stat label="Without spaces" value={stats.noSpaces.toLocaleString()} />
               <Stat label="Sentences" value={stats.sentences.toLocaleString()} />
               <Stat label="Paragraphs" value={stats.paragraphs.toLocaleString()} />
-              <Stat label="Reading time" value={stats.words === 0 ? '0 min' : `${Math.ceil(stats.words / 200)} min`} />
+              <Stat label="Reading time" value={formatDuration(stats.words, 200)} />
+              <Stat label="Speaking time" value={formatDuration(stats.words, 130)} />
+              <Stat label="Avg words / sent." value={sentenceStats.avg} />
+              <Stat label="Longest sentence" value={`${sentenceStats.longest} w`} />
             </div>
-            <div className="tip-box"><BookOpen size={17} /><span>Reading time is estimated at 200 words per minute.</span></div>
+
+            <div style={{ marginTop: '18px' }}>
+              <div style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text)', marginBottom: '8px' }}>Top Keyword Density</div>
+              {keywordDensity.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '210px', overflowY: 'auto' }}>
+                  {keywordDensity.map(({ word, count, pct }) => (
+                    <div key={word} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', padding: '5px 10px', borderRadius: '7px', background: 'var(--surface-2)', border: '1px solid var(--line)' }}>
+                      <span style={{ color: 'var(--text)', fontWeight: 500 }}>{word}</span>
+                      <span style={{ color: 'var(--muted)' }}>{count}× ({pct}%)</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p style={{ fontSize: '12px', color: 'var(--muted)', margin: 0 }}>Start typing to see your most repeated keywords.</p>
+              )}
+            </div>
+
+            <div className="tip-box" style={{ marginTop: '14px' }}><BookOpen size={17} /><span>Drafts auto-save in your browser. Reading: 200 WPM · Speaking: 130 WPM.</span></div>
           </section>
         </div>
       )}
+
 
       {ui === 'duplicates' && (
         <div className="workspace-grid two-col">
@@ -1115,16 +1317,24 @@ function ToolPanel({ tool, onBack, onNavigate }) {
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
             <TextArea label="Your lines" value={input} onChange={setInput} placeholder={'Paste your list here...\nOne item per line'} rows={13} />
             {fileName && <div className="file-chip" style={{ marginTop: '8px' }}><FileText size={14} /> {fileName}</div>}
-            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton></div>
+            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName(''); setOutput(''); setRemovedCount(0) }}><Trash2 size={15} />Clear text</ActionButton></div>
             <div className="option-list compact" style={{ marginTop: '12px' }}>
               <label className="check-row"><input type="checkbox" checked={uniqueOnly} onChange={e => setUniqueOnly(e.target.checked)} /><span>Keep only unique lines</span></label>
               <label className="check-row"><input type="checkbox" checked={caseSensitive} onChange={e => setCaseSensitive(e.target.checked)} /><span>Case-sensitive matching</span></label>
+              <label className="check-row"><input type="checkbox" checked={trimBeforeCompare} onChange={e => setTrimBeforeCompare(e.target.checked)} /><span>Trim whitespace before comparing</span></label>
             </div>
             <ActionButton variant="primary" onClick={runDuplicates}><ListFilter size={15} />Remove duplicates</ActionButton>
           </section>
           <section className="panel">
             <div className="panel-top">
-              <div><h3>Unique lines</h3><p>Repeated lines are removed while preserving order.</p></div>
+              <div>
+                <h3>Unique lines</h3>
+                <p>
+                  {output
+                    ? `Removed ${removedCount} duplicate${removedCount === 1 ? '' : 's'} · ${output.split('\n').filter(Boolean).length} unique lines left`
+                    : 'Repeated lines are removed while preserving order.'}
+                </p>
+              </div>
               {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
             {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Your cleaned list will appear here." />}
@@ -1132,72 +1342,149 @@ function ToolPanel({ tool, onBack, onNavigate }) {
         </div>
       )}
 
+
       {ui === 'case' && (
-        <div className="workspace-grid">
+        <div className="workspace-grid two-col">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
-            <TextArea label="Enter your text" value={input} onChange={setInput} placeholder="Type or paste something..." rows={12} />
+            <TextArea label="Your text" value={input} onChange={setInput} placeholder="Enter or paste text to convert..." rows={12} />
             {fileName && <div className="file-chip" style={{ marginTop: '8px' }}><FileText size={14} /> {fileName}</div>}
-            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton></div>
-            <div className="case-grid" style={{ marginTop: '12px' }}>
-              {[['sentence', 'Sentence case'], ['title', 'Title Case'], ['upper', 'UPPERCASE'], ['lower', 'lowercase'], ['camel', 'camelCase'], ['pascal', 'PascalCase'], ['snake', 'snake_case'], ['kebab', 'kebab-case']].map(([id, label]) => (
-                <button key={id} className={`case-button ${mode === id ? 'selected' : ''}`} onClick={() => { setMode(id); setOutput(toCase(input, id)) }}>{label}</button>
-              ))}
-            </div>
-            <ActionButton variant="primary" onClick={() => setOutput(toCase(input, mode))}><Type size={15} />Convert text</ActionButton>
+            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setOutput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton></div>
           </section>
           <section className="panel">
+            <div className="panel-top"><div><h3>Convert to</h3><p>Click any format to convert instantly.</p></div></div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
+              {[
+                ['lower', 'lowercase', (s) => s.toLowerCase()],
+                ['upper', 'UPPERCASE', (s) => s.toUpperCase()],
+                ['sentence', 'Sentence case', (s) => s.toLowerCase().replace(/(^\s*[a-z]|[.!?]\s+[a-z])/g, c => c.toUpperCase())],
+                ['title', 'Title Case', (s) => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())],
+                ['alternating', 'aLtErNaTiNg', (s) => s.split('').map((c, i) => (i % 2 === 0 ? c.toLowerCase() : c.toUpperCase())).join('')],
+                ['inverse', 'iNvErSe cAsE', (s) => s.split('').map(c => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase())).join('')],
+              ].map(([id, label, fn]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="filter-chip"
+                  onClick={() => setOutput(fn(input))}
+                  style={{ fontSize: '12px', padding: '7px 12px' }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <div className="panel-top">
-              <div><h3>Converted text</h3><p>Choose a format, then copy your result.</p></div>
+              <div><h3>Converted result</h3><p>{output ? `${countStats(output).words} words · ${output.length} chars` : 'Choose a case format above.'}</p></div>
               {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
-            {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Your converted text will appear here." />}
+            {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Click a case style to see the converted text." />}
           </section>
         </div>
       )}
 
-      {ui === 'pdf' && (
-        <div className="workspace-grid">
+
+            {ui === 'pdf' && (
+        <div className="workspace-grid two-col">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
-            <div className="panel-top" style={{ marginTop: '10px' }}><div><h3>PDF & Document Tools</h3><p>Extracted document text appears below.</p></div><FileText size={19} /></div>
+            <TextArea label="Pasted PDF text" value={input} onChange={setInput} placeholder="Paste text copied from a PDF with broken lines..." rows={12} />
             {fileName && <div className="file-chip" style={{ marginTop: '8px' }}><FileText size={14} /> {fileName}</div>}
-            <div className="tip-box" style={{ marginTop: '12px' }}><ShieldCheck size={17} /><span>Your document is processed on this device and is not uploaded to a server.</span></div>
+            <label className="check-row" style={{ marginTop: '10px' }}>
+              <input type="checkbox" checked={keepParagraphs} onChange={e => setKeepParagraphs(e.target.checked)} />
+              <span>Preserve double line breaks (paragraphs)</span>
+            </label>
+            <div className="inline-actions">
+              <ActionButton
+                variant="primary"
+                onClick={() => {
+                  const cleaned = keepParagraphs
+                    ? input.replace(/\r\n/g, '\n').split(/\n{2,}/).map(p => p.replace(/-\n/g, '').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim()).join('\n\n')
+                    : input.replace(/-\r?\n/g, '').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim()
+                  setOutput(cleaned)
+                }}
+              >
+                <Sparkles size={15} />Fix line breaks
+              </ActionButton>
+              <ActionButton onClick={() => { setInput(''); setOutput(''); setFileName('') }}><Trash2 size={15} />Clear</ActionButton>
+            </div>
           </section>
           <section className="panel">
-            <div className="panel-top"><div><h3>Extracted text</h3><p>Review or edit the extracted text before cleaning.</p></div>{input && <CopyButton value={input} />}</div>
-            <textarea className="pdf-textarea" value={input} onChange={e => setInput(e.target.value)} placeholder="Extracted document text will appear here..." rows={12} />
-            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton></div>
-          </section>
-          <section className="panel full-width">
             <div className="panel-top">
-              <div><h3>Cleaned text</h3><p>Removes common line-break artifacts and joins wrapped paragraphs.</p></div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                {output && <DownloadDropdown content={output} toolId={ui} />}
-                <ActionButton variant="primary" onClick={() => setOutput(input.replace(/-\s*\n\s*/g, '').replace(/([^\n])\n([^\n])/g, '$1 $2').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n'))} disabled={!input}><Sparkles size={15} />Clean line breaks</ActionButton>
-              </div>
+              <div><h3>Cleaned text</h3><p>{output ? `${countStats(output).words} words · ${output.length} chars` : 'Ready to paste into your doc or email.'}</p></div>
+              {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
-            {output ? <><pre className="result-text">{output}</pre><div className="inline-actions"><CopyButton value={output} /></div></> : <EmptyState text="Import a document, then clean the extracted text." />}
+            {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Paste PDF text and click Fix line breaks." />}
           </section>
         </div>
       )}
+
 
       {ui === 'reading' && (
         <div className="workspace-grid">
           <section className="panel">
             <DocumentImportBox onTextLoaded={handleDocumentImport} />
-            <TextArea label="Paste your text or upload a book" value={input} onChange={setInput} placeholder="Paste an article, essay or upload your book..." rows={14} />
+            <TextArea label="Paste your text or upload a document" value={input} onChange={setInput} placeholder="Paste an article, essay, speech, or upload your book..." rows={14} />
             {fileName && <div className="file-chip" style={{ marginTop: '8px' }}><FileText size={14} /> {fileName}</div>}
-            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton></div>
+            <div className="inline-actions"><ActionButton onClick={() => { setInput(''); setFileName('') }}><Trash2 size={15} />Clear text</ActionButton><CopyButton value={input} /></div>
           </section>
           <section className="panel">
-            <div className="panel-top"><div><h3>Time estimate</h3><p>Based on your text length.</p></div><Clock3 size={20} /></div>
-            <div className="reading-feature"><span>Estimated reading time</span><strong>{Math.floor(stats.words / 200)}<small> min</small> {Math.round((stats.words % 200) / 200 * 60)}<small> sec</small></strong><p>At an average pace of 200 words per minute.</p></div>
+            <div className="panel-top"><div><h3>Time estimate</h3><p>Adjust pace for reading or speaking aloud.</p></div><Clock3 size={20} /></div>
+
+            <div className="reading-feature">
+              <span>Estimated time at {customWpm} WPM</span>
+              <strong>{Math.floor(stats.words / customWpm)}<small> min</small> {Math.round((stats.words % customWpm) / customWpm * 60)}<small> sec</small></strong>
+              <p>Based on {stats.words.toLocaleString()} words.</p>
+            </div>
+
+            <div style={{ margin: '14px 0', padding: '12px', borderRadius: '10px', border: '1px solid var(--line)', background: 'var(--surface-2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px', fontSize: '12px' }}>
+                <span style={{ color: 'var(--text)', fontWeight: 600 }}>Speed (WPM)</span>
+                <strong style={{ color: 'var(--accent)' }}>{customWpm} WPM</strong>
+              </div>
+              <input
+                type="range"
+                min={100}
+                max={300}
+                step={5}
+                value={customWpm}
+                onChange={e => setCustomWpm(Number(e.target.value))}
+                style={{ width: '100%', accentColor: 'var(--accent)' }}
+              />
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                {[
+                  [100, 'Slow 100'],
+                  [130, 'Speech 130'],
+                  [150, 'Present 150'],
+                  [200, 'Read 200'],
+                  [250, 'Fast 250'],
+                ].map(([w, lbl]) => (
+                  <button key={w} type="button" className={`filter-chip ${customWpm === w ? 'selected' : ''}`} onClick={() => setCustomWpm(w)} style={{ padding: '3px 8px', fontSize: '11px' }}>{lbl}</button>
+                ))}
+              </div>
+            </div>
+
             <div className="stats-grid">
               <Stat label="Word count" value={stats.words.toLocaleString()} />
-              <Stat label="Slow · 150 wpm" value={`${Math.ceil(stats.words / 150)} min`} />
-              <Stat label="Average · 200 wpm" value={`${Math.ceil(stats.words / 200)} min`} />
-              <Stat label="Fast · 250 wpm" value={`${Math.ceil(stats.words / 250)} min`} />
+              <Stat label="Speaking · 130 wpm" value={formatDuration(stats.words, 130)} />
+              <Stat label="Reading · 200 wpm" value={formatDuration(stats.words, 200)} />
+              <Stat label="Book pages (~250w)" value={stats.words ? (stats.words / 250).toFixed(1) : '0'} />
+            </div>
+
+            <div style={{ marginTop: '14px', padding: '12px', borderRadius: '10px', border: '1px solid var(--line)', background: 'var(--surface-2)' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', marginBottom: '6px' }}>Target Duration → Word Count</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '12px', color: 'var(--muted)' }}>
+                <span>For a</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={targetMinutes}
+                  onChange={e => setTargetMinutes(Math.max(1, Number(e.target.value) || 1))}
+                  style={{ width: '64px', padding: '4px 6px', borderRadius: '6px', border: '1px solid var(--line)', background: 'var(--surface-solid)', color: 'var(--text)', fontSize: '12px' }}
+                />
+                <span>min {customWpm <= 160 ? 'speech' : 'read'} at {customWpm} WPM, aim for</span>
+                <strong style={{ color: 'var(--text)' }}>~{(targetMinutes * customWpm).toLocaleString()} words</strong>
+              </div>
             </div>
           </section>
         </div>
@@ -1216,6 +1503,32 @@ function ToolPanel({ tool, onBack, onNavigate }) {
               <div className="limit-head"><span>Characters used</span><strong>{stats.chars.toLocaleString()} / {limits[platform].toLocaleString()}</strong></div>
               <div className="progress-track"><div className={`progress-fill ${stats.chars > limits[platform] ? 'over' : ''}`} style={{ width: `${Math.min(100, stats.chars / limits[platform] * 100)}%` }} /></div>
               <p className={stats.chars > limits[platform] ? 'over-text' : ''}>{stats.chars > limits[platform] ? `${(stats.chars - limits[platform]).toLocaleString()} characters over the selected limit.` : `${(limits[platform] - stats.chars).toLocaleString()} characters remaining.`}</p>
+            </div>
+            <div style={{ marginTop: '16px', padding: '12px', borderRadius: '10px', border: '1px solid var(--line)', background: 'var(--surface-2)' }}>
+              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text)', marginBottom: '10px' }}>All Platforms at a Glance</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {[
+                  ['X (Twitter)', 280],
+                  ['Threads', 500],
+                  ['Instagram Caption', 2200],
+                  ['LinkedIn Post', 3000],
+                  ['YouTube Description', 5000],
+                ].map(([name, limit]) => {
+                  const pct = Math.min(100, (input.length / limit) * 100)
+                  const over = input.length > limit
+                  return (
+                    <div key={name}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '3px' }}>
+                        <span style={{ color: 'var(--text)', fontWeight: 500 }}>{name}</span>
+                        <span style={{ color: over ? '#C96A5B' : 'var(--muted)' }}>{input.length.toLocaleString()} / {limit.toLocaleString()}</span>
+                      </div>
+                      <div className="progress-track" style={{ height: '5px' }}>
+                        <div className="progress-fill" style={{ width: `${pct}%`, background: over ? '#C96A5B' : '#4E9F7A' }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
             <div className="tip-box"><ShieldCheck size={17} /><span>These are general text-length limits. Platform rules and counting methods can change.</span></div>
           </section>
@@ -1269,7 +1582,17 @@ function ToolPanel({ tool, onBack, onNavigate }) {
               <div><h3>Markdown result</h3><p>{output ? `${countStats(output).words} words · ${output.length} characters` : 'Your converted Markdown will appear here.'}</p></div>
               {output && <div style={{ display: 'flex', gap: '8px' }}><DownloadDropdown content={output} toolId={ui} /><CopyButton value={output} /></div>}
             </div>
-            {output ? <pre className="result-text">{output}</pre> : <EmptyState text="Your converted Markdown will appear here."/>}
+            <div style={{ display: 'flex', gap: '6px', marginBottom: '10px' }}>
+              <button type="button" className={`filter-chip ${mdView === 'raw' ? 'selected' : ''}`} onClick={() => setMdView('raw')} style={{ fontSize: '11px', padding: '4px 10px' }}>Raw Markdown</button>
+              <button type="button" className={`filter-chip ${mdView === 'preview' ? 'selected' : ''}`} onClick={() => setMdView('preview')} style={{ fontSize: '11px', padding: '4px 10px' }}>Preview</button>
+            </div>
+            {output ? (
+              mdView === 'raw'
+                ? <pre className="result-text">{output}</pre>
+                : <div className="result-text" style={{ fontFamily: 'inherit', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: input }} />
+            ) : (
+              <EmptyState text="Paste HTML to convert it to clean Markdown." />
+            )}
           </section>
         </div>
       )}
