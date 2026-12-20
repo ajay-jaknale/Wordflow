@@ -180,6 +180,8 @@ export const newTools = [
     ],
     faqs: [
       { q: 'What is a good Flesch Reading Ease score?', a: 'Higher is easier. Scores of 60 to 70 are generally considered plain English, and 80 or above is easy to read. Complex technical writing often scores lower.' },
+      { q: 'What readability score should a blog post aim for?', a: 'For a general audience, many writers aim for a Flesch Reading Ease score of about 60 or higher, which is roughly plain English.' },
+      { q: 'How can I improve my readability score?', a: 'Use shorter sentences, choose shorter and more common words, and break long paragraphs into smaller ones. Paste your text again after editing to see the score change.' },
       { q: 'What does the grade level mean?', a: 'It is the Flesch-Kincaid estimate of the US school grade needed to understand the text.' },
       { q: 'Is the score exact?', a: 'No. Syllables are estimated by a rule-based method, so treat the score as a guide rather than a precise measurement.' },
       { q: 'Does it work for other languages?', a: 'The formulas are designed for English, so results for other languages may not be meaningful.' }
@@ -192,17 +194,18 @@ export const newTools = [
     id: 'speaking',
     path: '/speaking-time-calculator',
     name: 'Speaking Time Calculator',
-    seoTitle: 'Speaking Time Calculator – How Long Is My Speech? | Wordflow',
-    metaDescription: 'Find out how long your speech or presentation will take at slow, average or fast speaking speeds. Free, no signup.',
-    description: 'Find out how long your speech will take to deliver.',
+    seoTitle: 'Speaking Time & Speed Calculator – Words per Minute | Wordflow',
+    metaDescription: 'Calculate how long your speech will take, or measure your speaking speed in words per minute. See how many words fit in a 5, 10 or 20 minute talk.',
+    description: 'Find out how long your speech will take, and measure your speaking speed.',
     icon: Mic,
     tag: 'Analyze',
-    explanation: 'The Speaking Time Calculator estimates how long it takes to say your script out loud. Paste your speech, presentation notes or video script and see the delivery time at slow, average, presentation and fast speaking speeds. It is useful when you have a fixed slot and need to know whether your text fits.',
+    explanation: 'The Speaking Time Calculator estimates how long it takes to say your script out loud. Paste your speech, presentation notes or video script and see the delivery time at slow, average, presentation and fast speaking speeds. It is useful when you have a fixed slot and need to know whether your text fits. You can also time yourself reading the script aloud and enter your time to see your own speaking speed in words per minute, and use the reference table to see how many words fit into common speech lengths.',
     howToSteps: [
       'Paste your speech or script into the input box.',
       'Choose a speaking speed in words per minute.',
       'Read the estimated delivery time.',
-      'Trim or extend your text until it matches your time slot.'
+      'Trim or extend your text until it matches your time slot.',
+      'To measure your own speed, read the script aloud with a timer and enter your minutes and seconds in the speaking speed box.'
     ],
     examples: [
       'Conferences: Fitting a talk into a 10 or 20 minute slot.',
@@ -210,6 +213,9 @@ export const newTools = [
       'Weddings and Toasts: Keeping a speech to a comfortable length.'
     ],
     faqs: [
+      { q: 'How many words is a 5 minute speech?', a: 'About 650 words at an average speaking speed of 130 words per minute, or about 750 words at a presentation pace of 150 words per minute. The reference table on this page shows other lengths.' },
+      { q: 'How do I calculate my own speaking speed?', a: 'Paste your script, read it aloud while timing yourself, then enter the minutes and seconds in the speaking speed box. The tool divides your word count by your time to give your words per minute.' },
+      { q: 'How long is a 1,000 word speech?', a: 'About 7 minutes 40 seconds at 130 words per minute, and about 6 minutes 40 seconds at 150 words per minute.' },
       { q: 'How many words per minute do people speak?', a: 'Many speakers fall roughly between 110 and 170 words per minute. This tool uses 110, 130, 150 and 170 as slow, average, presentation and fast speeds.' },
       { q: 'Does it include pauses?', a: 'No. It estimates continuous speech. Add extra time for pauses, slides, questions or demos.' },
       { q: 'What is the difference from the Reading Time Calculator?', a: 'Reading is faster than speaking, so this tool uses lower words-per-minute values than silent reading time.' },
@@ -339,6 +345,9 @@ export const variantSpecs = [
       'Readability: Fixing a heading or notice that was typed with caps lock on.'
     ],
     faqs: [
+      { q: 'How do I change uppercase to lowercase in Microsoft Word?', a: 'Select the text, then choose Home → Change Case → lowercase. On Windows you can also press Shift+F3 to cycle through the case options.' },
+      { q: 'How do I change uppercase to lowercase in Google Docs?', a: 'Select the text and choose Format → Text → Capitalization → lowercase.' },
+      { q: 'How do I change uppercase to lowercase in Excel?', a: 'Use the LOWER function, for example =LOWER(A1). Copy the results and paste them as values if you want to replace the original cells.' },
       { q: 'Will it change punctuation or numbers?', a: 'No. Only letters change. Punctuation, numbers and spaces stay exactly as they are.' },
       { q: 'Can I get a capital letter at the start of each sentence?', a: 'Yes. Click "Sentence case" in the same tool to capitalize the first letter of each sentence.' },
       { q: 'Does it work on many lines at once?', a: 'Yes. You can convert long text with many lines and paragraphs in one go.' },

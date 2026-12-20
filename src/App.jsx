@@ -626,14 +626,21 @@ function EmptyState({ text = 'Your result will appear here.' }) {
   return <div className="empty-state"><div className="empty-icon"><Sparkles size={19}/></div><p>{text}</p></div>
 }
 
+// Paste your real AdSense ad-unit ID (the number from AdSense > Ads > By ad unit) between the quotes to switch ads on.
+// While it is empty, no ad box is shown on any page.
+const AD_SLOT_ID = ''
+
 export function AdContainer() {
   useEffect(() => {
+    if (!AD_SLOT_ID) return
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch (e) {
       console.error("AdSense error:", e);
     }
   }, []);
+
+  if (!AD_SLOT_ID) return null
 
   return (
     <div style={{
@@ -671,7 +678,7 @@ export function AdContainer() {
         <ins className="adsbygoogle"
              style={{ display: 'inline-block', width: '100%', height: '60px' }}
              data-ad-client="ca-pub-4514134309099083"
-             data-ad-slot="YOUR_AD_SLOT_ID"
+             data-ad-slot={AD_SLOT_ID}
              data-ad-format="horizontal"
              data-full-width-responsive="true"></ins>
       </div>
@@ -1436,7 +1443,7 @@ export default function App() {
       document.title = gameMatch.seoTitle
       if (metaDesc) metaDesc.setAttribute('content', gameMatch.seoDesc)
     } else if (cleanPath === '/games') {
-      document.title = '5 Free Browser Brain Games [No Login] – Wordflow'
+      document.title = '5 Free Browser Brain Games – No Login | Wordflow'
       if (metaDesc) metaDesc.setAttribute('content', 'Take a 2-minute cognitive break. Play Word Guess, Word Connections, Mini Sudoku, Zen 2048 & Reaction Speed tests free in your browser—no sign-up.')
     } else {
       document.title = 'Wordflow — Free Private Online Text Utilities & Tools'
@@ -1604,9 +1611,7 @@ export default function App() {
           </div>
         </header>
 
-      <div style={{ display: isGames ? 'block' : 'none' }}>
-          <Games selectedGameId={selectedGameId} onSelectGame={handleSelectGame} />
-        </div>
+      {isGames && <Games selectedGameId={selectedGameId} onSelectGame={handleSelectGame} />}
 
       {!isGames && (
        currentPath === '/about' ? (

@@ -416,12 +416,20 @@ function formatDuration(totalSeconds) {
   return `${m}m ${String(sec).padStart(2, '0')}s`
 }
 
+const REFERENCE_MINUTES = [1, 2, 3, 5, 7, 10, 15, 20, 30]
+
 function SpeakingTimeTool({ kit, countStats }) {
   const { TextArea, ActionButton, Stat } = kit
   const [input, setInput] = useState('')
   const [speed, setSpeed] = useState('presentation')
+  const [spokenMin, setSpokenMin] = useState('')
+  const [spokenSec, setSpokenSec] = useState('')
   const words = useMemo(() => countStats(input).words, [input, countStats])
   const current = SPEEDS.find(s => s.id === speed)
+  const spokenSeconds = (Number(spokenMin) || 0) * 60 + (Number(spokenSec) || 0)
+  const myWpm = words > 0 && spokenSeconds > 0 ? words / (spokenSeconds / 60) : null
+  const closest = myWpm ? SPEEDS.reduce((best, s) => (Math.abs(s.wpm - myWpm) < Math.abs(best.wpm - myWpm) ? s : best), SPEEDS[0]) : null
+  const cell = { padding: '7px 6px', borderTop: '1px solid var(--line)' }
 
   return (
     <div className="workspace-grid">
@@ -442,6 +450,41 @@ function SpeakingTimeTool({ kit, countStats }) {
           {SPEEDS.map(s => <Stat key={s.id} label={`${s.label} · ${s.wpm} wpm`} value={formatDuration(words / s.wpm * 60)} />)}
         </div>
         <div className="tip-box" style={{ marginTop: '12px' }}><span>Estimates assume continuous speech. Add time for pauses, slides and questions.</span></div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-top"><div><h3>Your speaking speed</h3><p>Read the script aloud with a timer, then enter how long it took.</p></div></div>
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '12px' }}>
+          <label className="field-wrap"><span className="field-label">Minutes</span><input type="number" min="0" value={spokenMin} onChange={e => setSpokenMin(e.target.value)} placeholder="0" /></label>
+          <label className="field-wrap"><span className="field-label">Seconds</span><input type="number" min="0" max="59" value={spokenSec} onChange={e => setSpokenSec(e.target.value)} placeholder="0" /></label>
+        </div>
+        {myWpm ? (
+          <div className="reading-feature"><span>Your speaking speed</span><strong>{Math.round(myWpm)}<small> wpm</small></strong><p>Closest to the {closest.label.toLowerCase()} pace ({closest.wpm} wpm).</p></div>
+        ) : (
+          <div className="tip-box"><span>Paste your script on the left and enter your time to see your words per minute.</span></div>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel-top"><div><h3>How many words is a speech?</h3><p>Approximate word counts by speech length.</p></div></div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px' }}>
+            <thead>
+              <tr style={{ textAlign: 'left', color: 'var(--muted)' }}>
+                <th style={{ padding: '6px' }}>Length</th>
+                {SPEEDS.map(s => <th key={s.id} style={{ padding: '6px' }}>{s.wpm} wpm</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {REFERENCE_MINUTES.map(m => (
+                <tr key={m}>
+                  <td style={cell}>{m} min</td>
+                  {SPEEDS.map(s => <td key={s.id} style={cell}>{(m * s.wpm).toLocaleString()}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   )

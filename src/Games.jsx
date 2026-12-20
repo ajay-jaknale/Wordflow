@@ -5,7 +5,7 @@ import { AdContainer } from './App'
 export const GAMES_LIST = [
   {
     id: 'word-guess', path: '/word-guess', name: 'Word Guess', description: '5-letter daily & unlimited word puzzle with streak tracking.', badge: 'Daily', time: '2 min', tags: ['wordle', 'word', 'puzzle', 'daily'],
-    seoTitle: 'Word Guess: Daily & Unlimited 5-Letter Word Game [Free]', seoDesc: 'Play daily 5-letter word puzzles or unlimited practice across 300+ words and 3 difficulty levels. Instant browser play with streak tracking and no login.',
+    seoTitle: 'Word Guess: Daily & Unlimited 5-Letter Word Game | Wordflow', seoDesc: 'Play daily 5-letter word puzzles or unlimited practice across 300+ words and 3 difficulty levels. Instant browser play with streak tracking and no login.',
     about: 'Word Guess is a fast, distraction-free 5-letter deduction puzzle designed for quick mental warm-ups. Whether you want a single Daily challenge synced across the calendar or Unlimited practice across Amateur, Medium, and Expert vocabularies, every round runs locally in your browser with automatic streak and win-rate tracking.',
     howToPlay: [
       'Type any valid 5-letter English word using your physical keyboard or the on-screen keypad and press Enter.',
@@ -22,7 +22,7 @@ export const GAMES_LIST = [
   },
   {
     id: 'word-connections', path: '/word-connections', name: 'Word Connections', description: 'Group 16 words into 4 hidden categories before 4 mistakes.', badge: 'Daily', time: '3 min', tags: ['connections', 'group', 'words', 'nyt'],
-    seoTitle: 'Word Connections: Group 16 Words Into 4 Categories [Free]', seoDesc: 'Spot the hidden link and sort 16 words into 4 categories before 4 mistakes. Daily and unlimited puzzles in Amateur, Medium & Expert modes—no sign-up.',
+    seoTitle: 'Word Connections: Group 16 Words Into 4 Categories | Wordflow', seoDesc: 'Spot the hidden link and sort 16 words into 4 categories before 4 mistakes. Daily and unlimited puzzles in Amateur, Medium & Expert modes—no sign-up.',
     about: 'Word Connections challenges your lateral thinking and pattern recognition by presenting 16 seemingly unrelated words that secretly divide into 4 clean groups of 4. Watch out for overlapping red herrings and double meanings before submitting your guess.',
     howToPlay: [
       'Scan the 16-word grid and look for a shared theme, wordplay link, or category connecting exactly 4 words.',
@@ -39,7 +39,7 @@ export const GAMES_LIST = [
   },
   {
     id: 'mini-sudoku', path: '/mini-sudoku', name: 'Mini Sudoku', description: '6×6 commute mode & classic 9×9 focus logic grids.', badge: '6×6 / 9×9', time: '5 min', tags: ['sudoku', 'numbers', 'logic', 'grid'],
-    seoTitle: 'Mini Sudoku Online: Fast 6×6 & Classic 9×9 Grids [Free]', seoDesc: 'Solve quick 6×6 commute Sudoku or classic 9×9 logic grids with pencil notes, mistake highlights, and auto-save. Free instant play in your browser.',
+    seoTitle: 'Mini Sudoku Online: Fast 6×6 & Classic 9×9 Grids | Wordflow', seoDesc: 'Solve quick 6×6 commute Sudoku or classic 9×9 logic grids with pencil notes, mistake highlights, and auto-save. Free instant play in your browser.',
     about: 'Mini Sudoku offers both rapid 6×6 commute grids for a 2-to-5-minute logic break and full 9×9 classic boards for deeper concentration. Built with peer row/column/box highlighting, pencil notes, and automatic browser save states so you never lose an in-progress grid.',
     howToPlay: [
       'Click any empty cell on the frosted grid, then type a number on your keyboard or tap the on-screen numpad.',
@@ -56,7 +56,7 @@ export const GAMES_LIST = [
   },
   {
     id: 'zen-2048', path: '/zen-2048', name: 'Zen 2048', description: 'Smooth sliding number tile merger with auto-saved state.', badge: 'Endless', time: '3 min', tags: ['2048', 'tiles', 'math', 'swipe'],
-    seoTitle: 'Zen 2048: Smooth Sliding Number Puzzle & Undo [Ad-Free]', seoDesc: 'Merge matching number tiles to reach 2048 in a calm, eye-comfort interface with 1-step Undo, keyboard or swipe controls, and auto-saved high scores.',
+    seoTitle: 'Zen 2048: Smooth Sliding Number Puzzle & Undo | Wordflow', seoDesc: 'Merge matching number tiles to reach 2048 in a calm, eye-comfort interface with 1-step Undo, keyboard or swipe controls, and auto-saved high scores.',
     about: 'Zen 2048 reimagines the classic sliding tile merger with a calm, eye-comfort color progression designed to eliminate harsh neon glare in both light and dark modes. Includes 1-step Undo protection and automatic board persistence.',
     howToPlay: [
       'Use Arrow keys, WASD, or swipe in any direction on touchscreens to slide all tiles across the 4×4 board.',
@@ -73,7 +73,7 @@ export const GAMES_LIST = [
   },
   {
     id: 'cognitive-reflex', path: '/cognitive-reflex', name: 'Cognitive Reflex', description: 'Reaction speed (ms) and visual sequence memory benchmarks.', badge: 'Benchmark', time: '1 min', tags: ['reaction', 'reflex', 'memory', 'speed', 'ms'],
-    seoTitle: 'Cognitive Reflex: Reaction Speed (ms) & Memory Test [Free]', seoDesc: 'Measure your visual reaction time in milliseconds and test working memory with 3×3 sequence benchmarks. Instant browser test—no sign-up required.',
+    seoTitle: 'Cognitive Reflex: Reaction Speed (ms) & Memory Test | Wordflow', seoDesc: 'Measure your visual reaction time in milliseconds and test working memory with 3×3 sequence benchmarks. Instant browser test—no sign-up required.',
     about: 'Cognitive Reflex combines two clean neurological micro-benchmarks in one tool: a millisecond visual reaction timer and a 3×3 working-memory sequence test. Ideal for checking alertness before deep work or taking an active 60-second mental reset.',
     howToPlay: [
       'In Reaction Speed (ms), click the pad or press Space to begin, then hold steady while the pad glows warm amber.',
@@ -709,7 +709,7 @@ export default function Games({ selectedGameId, onSelectGame }) {
   return (
     <div className="dashboard">
       <div className="section-heading">
-        <div><div className="eyebrow">BRAIN BREAKS</div><h2>Games</h2><p>Ad-free cognitive games. Your progress auto-saves if you switch tools.</p></div>
+        <div><div className="eyebrow">BRAIN BREAKS</div><h2>Games</h2><p>Free cognitive games. Your progress auto-saves if you switch tools.</p></div>
         <div className="tool-count"><strong>{String(GAMES_LIST.length).padStart(2, '0')}</strong><span>GAMES AVAILABLE</span></div>
       </div>
 
