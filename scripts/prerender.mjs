@@ -32,37 +32,81 @@ function esc(str) {
 
 for (const route of ROUTES) {
   const canonical = `${SITE}${route.path === '/' ? '/' : route.path}`
+  const pageName = route.title.split('–')[0].split('|')[0].trim()
+
+  const graph = [
+    {
+      '@type': 'WebApplication',
+      name: pageName,
+      url: canonical,
+      applicationCategory: 'UtilityApplication',
+      operatingSystem: 'Any',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description: route.desc,
+    },
+  ]
+
+  // 1. BreadcrumbList (skip on homepage)
+  if (route.path !== '/') {
+    const crumbs = [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+    ]
+    if (route.section) {
+      crumbs.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: route.section,
+        item: `${SITE}${route.sectionPath || '/'}`,
+      })
+      crumbs.push({ '@type': 'ListItem', position: 3, name: pageName, item: canonical })
+    } else {
+      crumbs.push({ '@type': 'ListItem', position: 2, name: pageName, item: canonical })
+    }
+
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: crumbs,
+    })
+  }
+
+  // 2. FAQPage (only for routes where you include a `faqs` array)
+  if (Array.isArray(route.faqs) && route.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: route.faqs.map(({ q, a }) => ({
+        '@type': 'Question',
+        name: q,
+        acceptedAnswer: { '@type': 'Answer', text: a },
+      })),
+    })
+  }
+
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: route.title.split('–')[0].split('|')[0].trim(),
-    url: canonical,
-    applicationCategory: 'UtilityApplication',
-    operatingSystem: 'Any',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-    description: route.desc,
+    '@graph': graph,
   }).replace(/</g, '\\u003c')
 
   let html = TEMPLATE
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(route.title)}</title>`)
     .replace(/<meta\s+name="description"[^>]*>/i, `<meta name="description" content="${esc(route.desc)}" />`)
 
-  // Remove any existing canonical or og tags to prevent duplicates
   html = html
     .replace(/<link\s+rel="canonical"[^>]*>\s*/gi, '')
-    .replace(/<\/head>/i,
+    .replace(
+      /<\/head>/i,
       `  <link rel="canonical" href="${canonical}" />\n` +
-      `  <meta property="og:title" content="${esc(route.title)}" />\n` +
-      `  <meta property="og:description" content="${esc(route.desc)}" />\n` +
-      `  <meta property="og:url" content="${canonical}" />\n` +
-      `  <meta property="og:type" content="website" />\n` +
-      `  <script type="application/ld+json">${jsonLd}</script>\n` +
-      `</head>`
+        `  <meta property="og:title" content="${esc(route.title)}" />\n` +
+        `  <meta property="og:description" content="${esc(route.desc)}" />\n` +
+        `  <meta property="og:url" content="${canonical}" />\n` +
+        `  <meta property="og:type" content="website" />\n` +
+        `  <script type="application/ld+json">${jsonLd}</script>\n` +
+        `</head>`
     )
 
   const targetDir = route.path === '/' ? DIST_DIR : path.join(DIST_DIR, route.path.slice(1))
   fs.mkdirSync(targetDir, { recursive: true })
   fs.writeFileSync(path.join(targetDir, 'index.html'), html, 'utf-8')
 }
+
 
 console.log(`Prerendered SEO heads & JSON-LD for ${ROUTES.length} routes.`)

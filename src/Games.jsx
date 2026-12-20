@@ -208,6 +208,20 @@ function WordGuessGame({ soundOn, soundPreset }) {
   const keyStatuses = {}; guesses.forEach((g) => evaluateGuess(g, targetWord).forEach((st, i) => { const c = g[i]; if (st === 'correct') keyStatuses[c] = 'correct'; else if (st === 'present' && keyStatuses[c] !== 'correct') keyStatuses[c] = 'present'; else if (st === 'miss' && !keyStatuses[c]) keyStatuses[c] = 'miss' }))
   const matchedPos = Array(5).fill(false); guesses.forEach((g) => g.split('').forEach((c, i) => { if (c === targetWord[i]) matchedPos[i] = true }))
   const guessedSet = new Set(guesses.join('').split(''))
+  const [copiedShare, setCopiedShare] = useState(false)
+  const shareWordGuess = () => {
+    const rows = guesses.map((g) =>
+      evaluateGuess(g, targetWord)
+        .map((st) => (st === 'correct' ? '🟩' : st === 'present' ? '🟨' : '⬛'))
+        .join('')
+    )
+    const header = `Wordflow Word Guess (${mode === 'daily' ? 'Daily' : 'Unlimited'} · ${level}) ${isWon ? guesses.length : 'X'}/6`
+    const text = `${header}\n${rows.join('\n')}\nhttps://www.getwordflow.com/word-guess`
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedShare(true)
+      setTimeout(() => setCopiedShare(false), 2000)
+    })
+  }
   const getTileStyle = (st, has) => st === 'correct' ? { background: '#4E9F7A', borderColor: '#4E9F7A', color: '#FFF' } : st === 'present' ? { background: '#D99B26', borderColor: '#D99B26', color: '#181615' } : st === 'miss' ? { background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--muted)', opacity: 0.7 } : { background: 'var(--surface-solid)', borderColor: has ? 'var(--accent)' : 'var(--line)', color: 'var(--text)' }
 
   return (
@@ -240,7 +254,10 @@ function WordGuessGame({ soundOn, soundPreset }) {
           <strong style={{ fontSize: '15px', color: isWon ? '#4E9F7A' : 'var(--text)' }}>{isWon ? `Solved in ${guesses.length}/6 tries!` : 'Out of tries!'}</strong>
           <p style={{ margin: 0, fontSize: '13px', color: 'var(--text)' }}>The word was <strong style={{ letterSpacing: '1.5px', color: 'var(--accent)' }}>{targetWord}</strong>.</p>
           <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)' }}>You uncovered <strong style={{ color: 'var(--text)' }}>{targetWord.split('').filter((c) => guessedSet.has(c)).length} of 5</strong> letters ({matchedPos.filter(Boolean).length} in exact position).</p>
-          <button className="button primary" onClick={startNextWord} style={{ marginTop: '6px' }}><Sparkles size={14} /> Try Next Word</button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '6px' }}>
+            <button className="button" onClick={shareWordGuess}>{copiedShare ? 'Copied!' : 'Share Result'}</button>
+            <button className="button primary" onClick={startNextWord}><Sparkles size={14} /> Try Next Word</button>
+          </div>
         </div>
       )}
 
@@ -300,6 +317,27 @@ function WordConnectionsGame({ soundOn, soundPreset }) {
   const [boardWords, setBoardWords] = useState(() => shuffleArr(getDailyConnPuzzle('amateur').groups.flatMap((g) => g.words)))
   const [toast, setToast] = useState('')
   const [stats, setStats] = useState(() => { try { return JSON.parse(localStorage.getItem('wf-conn-stats')) || { played: 0, won: 0, streak: 0 } } catch { return { played: 0, won: 0, streak: 0 } } })
+  const [copiedConn, setCopiedConn] = useState(false)
+
+  // Auto-save Daily Connections progress so refreshes don't wipe solved groups
+  useEffect(() => {
+    if (mode !== 'daily') return
+    localStorage.setItem(
+      `wf-conn-daily-${level}`,
+      JSON.stringify({ id: puzzle.id, solved, mistakes })
+    )
+  }, [mode, level, puzzle.id, solved, mistakes])
+
+  const shareConnections = () => {
+    const colors = ['🟩', '🟨', '🟦', '🟥']
+    const grid = solved.map((g) => colors[g.tierIdx % 4].repeat(4)).join('\n')
+    const header = `Wordflow Connections (${mode === 'daily' ? 'Daily' : 'Unlimited'} · ${level}) — ${mistakes}/4 mistakes`
+    const text = `${header}\n${grid}\nhttps://www.getwordflow.com/word-connections`
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedConn(true)
+      setTimeout(() => setCopiedConn(false), 2000)
+    })
+  }
 
   const isWon = solved.length === 4, isLost = mistakes >= 4 && !isWon, isGameOver = isWon || isLost
   const showToast = (m) => { setToast(m); setTimeout(() => setToast(''), 2000) }
@@ -366,7 +404,11 @@ function WordConnectionsGame({ soundOn, soundPreset }) {
         <div style={{ width: '100%', maxWidth: '420px', padding: '16px 20px', borderRadius: '12px', border: '1px solid var(--line)', background: 'var(--surface-2)', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
           <strong style={{ fontSize: '15px', color: isWon ? '#4E9F7A' : 'var(--text)' }}>{isWon ? 'All 4 connections found!' : 'Out of attempts — all categories revealed above'}</strong>
           <p style={{ margin: 0, fontSize: '12px', color: 'var(--muted)' }}>Solved with <strong style={{ color: 'var(--text)' }}>{mistakes} of 4</strong> mistakes on <strong style={{ color: 'var(--text)', textTransform: 'capitalize' }}>{level}</strong> difficulty.</p>
-          <button className="button primary" onClick={startNextPuzzle} style={{ marginTop: '6px' }}><Sparkles size={14} /> Try Next Puzzle</button>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '6px' }}>
+            <button className="button" onClick={shareConnections}>{copiedConn ? 'Copied!' : 'Share Result'}</button>
+            <button className="button primary" onClick={startNextPuzzle}><Sparkles size={14} /> Try Next Puzzle</button>
+          </div>
+
         </div>
       )}
     </div>
