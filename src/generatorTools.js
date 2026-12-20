@@ -4,8 +4,6 @@ import { QrCode, KeyRound, Fingerprint, Clock, Regex, Hash } from 'lucide-react'
 // GENERATORS (4th section in the sidebar). The first item in this list is the
 // one that opens when the "Generators" button is clicked.
 // The interface for each one lives in GeneratorBodies.jsx (matched by `id`).
-// To add another generator later: add an entry here, add its component in
-// GeneratorBodies.jsx, and add its path to the sitemap list in vite.config.js.
 // ---------------------------------------------------------------------------
 export const generatorTools = [
   {
@@ -13,29 +11,29 @@ export const generatorTools = [
     group: 'generator',
     path: '/qr-code-generator',
     name: 'QR Code Generator',
-    seoTitle: 'QR Code Generator – Free, No Signup, Private | Wordflow',
-    metaDescription: 'Create QR codes for links, text, Wi-Fi and email. Choose size, colors and error correction, then download PNG or SVG. Free, private, no signup.',
-    description: 'Create QR codes for links, text, Wi-Fi and email.',
+    seoTitle: 'Free QR Code Generator | Create Custom QR Codes Online | Wordflow',
+    metaDescription: 'Create free static QR codes for URLs, vCard, WiFi, email, SMS and plain text. Customize colors and download high-resolution PNG, SVG, PDF or Word. Never expires, no signup.',
+    description: 'Create custom static QR codes for URL, vCard, WiFi, email and SMS — download PNG, SVG, PDF or Word.',
     icon: QrCode,
     tag: 'Generator',
-    explanation: 'The QR Code Generator turns a link, a piece of text, a Wi-Fi login or an email into a QR code you can download as a PNG or SVG. These are static QR codes: the information is stored inside the code itself, so they never expire and do not depend on any service. Everything is created in your browser, so what you type is not uploaded or stored.',
+    explanation: 'Create custom QR codes in seconds for free. Choose Website (URL), vCard digital business card, WiFi login, Email, SMS, or plain text. These are static QR codes: the data is stored directly inside the code, so they never expire and have unlimited scans. Everything runs locally in your browser with no account or signup required.',
     howToSteps: [
-      'Choose what the QR code should contain: a link or text, a Wi-Fi network, or an email.',
-      'Type or paste the details. The QR code updates as you type.',
-      'Adjust the size, colors and error correction if you need to.',
-      'Click "Download PNG" for images or "Download SVG" for print and design work.'
+      'Choose your QR code type: Link / Text, Wi-Fi, vCard contact, Email, or SMS.',
+      'Fill in the details. Your QR code preview updates instantly as you type.',
+      'Customize the size, foreground/background colors, and error correction level.',
+      'Download as high-resolution PNG, vector SVG, printable PDF, or Word (.doc).'
     ],
     examples: [
-      'Wi-Fi Sharing: Printing a code guests can scan to join your network without typing the password.',
-      'Menus and Flyers: Linking printed material to a web page or a form.',
-      'Business Cards: Adding a code that opens your portfolio or contact page.'
+      'Website & Menus: Link flyers, posters, or menus to any webpage or form.',
+      'Digital Business Card (vCard): Let people save your contact details straight to their phone.',
+      'Wi-Fi Sharing: Print a scannable card so guests can join your network without typing the password.'
     ],
     faqs: [
-      { q: 'Do these QR codes expire?', a: 'No. They are static codes, so the data is stored in the code itself. They keep working as long as the link or information inside them stays valid.' },
-      { q: 'Why will my QR code not scan?', a: 'Common causes are low contrast between the code and the background, a code printed too small, or a light code on a dark background. Use dark modules on a light background and make sure the code has a quiet margin around it.' },
-      { q: 'What is error correction?', a: 'It lets a code still scan if part of it is dirty or covered. Higher levels survive more damage but make the pattern denser. Medium is a good default.' },
-      { q: 'Should I download PNG or SVG?', a: 'Use PNG for screens and documents. Use SVG for printing or design software, because it stays sharp at any size.' },
-      { q: 'Is the information I enter sent to a server?', a: 'No. The code is generated in your browser and nothing you type is uploaded.' }
+      { q: 'Do these static QR codes expire?', a: 'No. Static QR codes store your data directly inside the pattern, so they never expire and work for unlimited scans as long as the destination link stays active.' },
+      { q: 'What types of QR codes can I create for free?', a: 'You can create static QR codes for websites (URLs), plain text, Wi-Fi networks, vCard contacts, email (mailto), and SMS messages.' },
+      { q: 'Can I print my QR code?', a: 'Yes. Use SVG for sharp print scaling, or click PDF / Print or Word (.doc) to generate a ready-to-print sheet immediately.' },
+      { q: 'Why will my QR code not scan?', a: 'Keep high contrast (dark code on a light background), avoid printing too small, and always test with your phone camera before printing in bulk.' },
+      { q: 'Is the information I enter sent to a server?', a: 'No. Every QR code is generated locally inside your browser.' }
     ]
   },
   {
@@ -43,57 +41,56 @@ export const generatorTools = [
     group: 'generator',
     path: '/password-generator',
     name: 'Password Generator',
-    seoTitle: 'Password Generator – Strong, Random & Private | Wordflow',
-    metaDescription: 'Generate strong random passwords in your browser. Choose length and character types. Nothing is sent or stored. Free, no signup.',
-    description: 'Generate strong random passwords in your browser.',
+    seoTitle: 'Free Password Generator: Strong & Random Passwords & Passphrases | Wordflow',
+    metaDescription: 'Instantly create strong, unique, random passwords (up to 128 characters), memorable passphrases, and PIN codes online. Runs locally in your browser with crack-time estimate.',
+    description: 'Create strong, random passwords, memorable passphrases, and PIN codes locally.',
     icon: KeyRound,
     tag: 'Generator',
-    explanation: 'The Password Generator creates random passwords using your browser\'s built-in secure random number generator. Choose the length and which kinds of characters to include, and generate as many as you need. The passwords are created on your device and are never sent or stored anywhere. Longer passwords with more character types are harder to guess, and the strength meter shows an estimate.',
+    explanation: 'Use this free online password generator to instantly create strong, unique, random passwords, memorable passphrases, or numeric PIN codes. Reused and weak passwords cause most account breaches—generating a unique password for every account is your best defense. Every password is generated locally in your browser using the Web Crypto API and is never uploaded or stored.',
     howToSteps: [
-      'Choose a length. Longer passwords are stronger.',
-      'Tick the character types to include: lowercase, uppercase, numbers and symbols.',
-      'Optionally exclude look-alike characters such as I, l, 1, O and 0.',
-      'Click "Generate new" and copy the password into your password manager.'
+      'Choose your type: Random Password, Memorable Passphrase, or PIN Code.',
+      'Adjust length (8–128 characters for random passwords, 3–12 words for passphrases, or 4–12 digits for PINs).',
+      'Toggle uppercase, lowercase, numbers, symbols, or exclude look-alike characters.',
+      'Check the strength and estimated crack time, then copy with one click.'
     ],
     examples: [
-      'New Accounts: Creating a unique password for every site instead of reusing one.',
-      'Wi-Fi and Devices: Making a long random key for a router or shared device.',
-      'Team Setup: Generating a batch of temporary passwords for new users.'
+      'Random Passwords: Best for accounts you autofill with a password manager.',
+      'Memorable Passphrases: Random words connected with dashes—easier to type manually on TVs or new devices.',
+      'PIN Codes: Quick random numeric codes for devices and locks.'
     ],
     faqs: [
-      { q: 'Is it safe to generate a password online?', a: 'This tool creates passwords in your browser using the browser\'s secure random generator, and nothing is sent to a server. For extra care, generate the password, copy it straight into a password manager and close the page.' },
-      { q: 'How long should my password be?', a: 'For important accounts, 16 characters or more with a mix of character types is a good choice. Length matters more than complexity.' },
-      { q: 'What does the strength meter show?', a: 'It estimates the entropy in bits from the length and the number of possible characters. It describes how hard the password would be to guess, assuming it is truly random.' },
-      { q: 'Why exclude look-alike characters?', a: 'Characters such as I, l, 1, O and 0 are easy to confuse when you read or type a password by hand. Excluding them makes manual entry easier.' }
+      { q: 'What makes a password strong?', a: 'Strong passwords are both unique and random. Experts recommend at least 14 to 16 characters mixing uppercase, lowercase, numbers, and symbols—or a multi-word passphrase.' },
+      { q: 'Should I use a random password or a passphrase?', a: 'Use random passwords for maximum entropy when storing them in a password manager. Use passphrases when you need to type a login manually.' },
+      { q: 'Is it safe to generate a password in my browser?', a: 'Yes. Passwords are created directly on your device using crypto.getRandomValues and never leave your browser.' },
+      { q: 'Why exclude look-alike characters?', a: 'Characters like I, l, 1, O, and 0 are easy to misread when typing a password by hand.' }
     ]
   },
   {
     id: 'uuid',
     group: 'generator',
     path: '/uuid-generator',
-    name: 'UUID Generator',
-    seoTitle: 'UUID Generator – v4 & v7, Bulk, Free Online | Wordflow',
-    metaDescription: 'Generate UUIDs (v4 and v7) in bulk and copy or download them. Uppercase, no-hyphen and brace options. Free, private, runs in your browser.',
-    description: 'Generate UUIDs (v4 and v7) in bulk.',
+    name: 'UUID / GUID Generator',
+    seoTitle: 'Free GUID / UUID Generator – UUID v4, v7, Bulk Online | Wordflow',
+    metaDescription: 'Generate GUIDs and UUIDs online free—one or bulk up to 100. Supports UUID v4 (random) and UUID v7 (time-ordered), uppercase, no-hyphen and brace formats. No signup, instant.',
+    description: 'Generate UUID v4 & v7 (GUID) online free—single or bulk up to 100.',
     icon: Fingerprint,
     tag: 'Generator',
-    explanation: 'The UUID Generator creates universally unique identifiers in your browser. Choose version 4 for fully random IDs or version 7 for IDs that start with a timestamp and sort by creation time. Generate up to 100 at once, then copy them or download them as a file. Formatting options cover uppercase, removing hyphens and wrapping in braces.',
+    explanation: 'Generate GUIDs and UUIDs directly in your browser with no signup. Choose UUID v4 for fully random identifiers or UUID v7 (RFC 9562) for time-ordered identifiers that sort naturally in databases. Generate a single ID or bulk lists up to 100, customize uppercase, hyphens, and braces, and copy or download in one click.',
     howToSteps: [
-      'Choose a UUID version: v4 (random) or v7 (time-ordered).',
-      'Enter how many UUIDs you need.',
-      'Pick formatting options such as uppercase or no hyphens.',
-      'Click "Generate" and copy or download the list.'
+      'Select UUID v4 (random) or UUID v7 (time-ordered).',
+      'Set the quantity (1 to 100).',
+      'Toggle formatting options: uppercase, remove hyphens, or wrap in braces { }.',
+      'Click "Generate UUIDs", then copy or download as .txt or .csv.'
     ],
     examples: [
-      'Databases: Creating primary keys that can be generated without coordination.',
-      'Testing: Filling test data with unique IDs.',
-      'APIs: Generating request or correlation IDs for logging.'
+      'Databases: Creating primary keys without central coordination.',
+      'Testing & Seeding: Bulk-generating unique IDs for mock records.',
+      'APIs & Logging: Creating correlation or request IDs.'
     ],
     faqs: [
-      { q: 'What is the difference between UUID v4 and v7?', a: 'Version 4 is entirely random. Version 7 begins with a millisecond timestamp, so UUIDs created later sort after earlier ones, which can help database indexing.' },
-      { q: 'Are UUIDs really unique?', a: 'Randomly generated UUIDs are so unlikely to collide that they are treated as unique in practice.' },
-      { q: 'Is a GUID the same as a UUID?', a: 'Yes. GUID is the term Microsoft uses for the same kind of identifier.' },
-      { q: 'Are my UUIDs created on a server?', a: 'No. They are generated in your browser and are not uploaded or stored.' }
+      { q: 'What is the difference between UUID v4 and UUID v7?', a: 'UUID v4 is completely random. UUID v7 starts with a Unix millisecond timestamp so newer IDs sort after older ones, improving database index locality.' },
+      { q: 'Is a GUID the same as a UUID?', a: 'Yes. GUID (Globally Unique Identifier) is Microsoft\'s name for the same 128-bit UUID standard.' },
+      { q: 'Are generated UUIDs uploaded or logged?', a: 'No. Every UUID is generated locally inside your browser using crypto.randomUUID / crypto.getRandomValues.' }
     ]
   },
   {
@@ -101,26 +98,26 @@ export const generatorTools = [
     group: 'generator',
     path: '/unix-timestamp-converter',
     name: 'Unix Timestamp Converter',
-    seoTitle: 'Unix Timestamp Converter – Epoch to Date & Time | Wordflow',
-    metaDescription: 'Convert Unix epoch timestamps (seconds or milliseconds) to human-readable UTC and local dates instantly. Free, private, runs in your browser.',
-    description: 'Convert Unix epoch timestamps to human-readable dates and back.',
+    seoTitle: 'Unix Timestamp Converter – Epoch to Date & Time Online | Wordflow',
+    metaDescription: 'Convert Unix epoch timestamps (seconds or milliseconds) to human-readable UTC, local, ISO 8601 and relative time instantly. Includes live clock and quick presets.',
+    description: 'Convert Unix epoch timestamps to readable dates and back with live clock & presets.',
     icon: Clock,
     tag: 'Generator',
-    explanation: 'The Unix Timestamp Converter turns Unix epoch numbers (seconds or milliseconds since January 1, 1970 UTC) into readable UTC and local dates, and converts any date/time back into a Unix timestamp. Built for developers debugging logs, APIs, and databases—everything runs locally in your browser.',
+    explanation: 'Convert Unix epoch timestamps (seconds or milliseconds since January 1, 1970 UTC) to readable UTC, local, ISO 8601, and relative times—or convert any date and time back into an epoch timestamp. Features a live ticking current Unix clock and 1-click presets for Today, Yesterday, and Tomorrow.',
     howToSteps: [
-      'View the live ticking current Unix timestamp in seconds and milliseconds.',
-      'Paste any Unix timestamp into the converter to see its UTC, local, and ISO 8601 date.',
-      'Or pick a human-readable date and time to generate its exact epoch timestamp.'
+      'Check or copy the live ticking current Unix timestamp in seconds or milliseconds.',
+      'Paste any 10-digit (seconds) or 13-digit (milliseconds) timestamp to convert to UTC, Local, ISO 8601, and relative time.',
+      'Or pick a local date and time on the right to get its exact Unix timestamp.'
     ],
     examples: [
-      'API Debugging: Checking when a JWT exp or iat claim expires.',
-      'Database Queries: Converting a start/end date into epoch milliseconds for log filtering.',
-      'Cron & Scheduling: Verifying future UTC timestamps across time zones.'
+      'API & JWT Debugging: Checking exp and iat token claims.',
+      'Log Analysis: Converting millisecond timestamps into readable UTC dates.',
+      'Scheduling: Computing start-of-day UTC epochs quickly.'
     ],
     faqs: [
-      { q: 'Does this support both seconds and milliseconds?', a: 'Yes. It automatically detects 10-digit (seconds) and 13-digit (milliseconds) timestamps.' },
-      { q: 'What is the Unix epoch?', a: 'January 1, 1970 at 00:00:00 UTC. Unix timestamps count the time elapsed since that moment.' },
-      { q: 'Is my data sent to a server?', a: 'No. All conversions run locally in your browser using JavaScript Date APIs.' }
+      { q: 'Does this auto-detect seconds vs. milliseconds?', a: 'Yes. 10-digit numbers are treated as seconds and 13-digit numbers as milliseconds.' },
+      { q: 'What is the Unix epoch?', a: 'January 1, 1970 at 00:00:00 UTC. Unix time counts the seconds elapsed since that moment.' },
+      { q: 'Does it work offline?', a: 'Yes. All conversions run locally in your browser using JavaScript Date APIs.' }
     ]
   },
   {
@@ -128,26 +125,26 @@ export const generatorTools = [
     group: 'generator',
     path: '/regex-tester',
     name: 'Regex Tester',
-    seoTitle: 'Regex Tester – Live Regular Expression Matcher | Wordflow',
-    metaDescription: 'Test and debug JavaScript regular expressions with live match highlighting, flags (g, i, m), and match counts. Free and private in your browser.',
-    description: 'Test and highlight JavaScript regular expressions live.',
+    seoTitle: 'Online Regex Tester & Debugger – Live JavaScript Matches | Wordflow',
+    metaDescription: 'Build, test, and debug JavaScript regular expressions with live match highlighting, flags (g, i, m, s), match index list, and 1-click presets for Email, URL, IPv4 and Date.',
+    description: 'Test and debug JavaScript regular expressions with live highlighting and presets.',
     icon: Regex,
     tag: 'Generator',
-    explanation: 'The Regex Tester lets you write a regular expression, toggle flags (global, case-insensitive, multiline), and see every match highlighted in real time against your sample text—plus a clean list of matched strings and indices.',
+    explanation: 'Test and debug JavaScript (ECMAScript) regular expressions in real time. Toggle flags (g, i, m, s), load common 1-click preset patterns (Email, URL, IPv4, Hex Color, Date), and inspect live highlighted matches along with each match\'s exact character index.',
     howToSteps: [
-      'Enter your regular expression pattern (without leading/trailing slashes).',
-      'Toggle flags like g (global), i (case-insensitive), or m (multiline).',
-      'Paste your test string below to see live highlighted matches and match count.'
+      'Enter your regex pattern (or click a preset chip like Email, URL, or IPv4).',
+      'Toggle flags: g (global), i (case-insensitive), m (multiline), or s (dotAll).',
+      'Paste your sample text below to see live highlighted matches and match indices.'
     ],
     examples: [
-      'Validation: Testing email, URL, or postal code patterns before shipping code.',
-      'Log Parsing: Extracting IP addresses, timestamps, or error codes from raw logs.',
-      'Search & Replace: Verifying capture groups before running bulk edits.'
+      'Form Validation: Testing email, URL, or date patterns before shipping code.',
+      'Log Parsing: Extracting IPv4 addresses or IDs from raw server logs.',
+      'Cleanup: Checking patterns before running bulk find-and-replace.'
     ],
     faqs: [
-      { q: 'Which regex flavor does this use?', a: 'It uses your browser\'s built-in JavaScript (ECMAScript) RegExp engine.' },
-      { q: 'Why does it show an error while I am typing?', a: 'An unclosed bracket or parenthesis creates a temporary invalid pattern. The tester catches it safely and updates once the pattern is valid.' },
-      { q: 'Is my test text uploaded anywhere?', a: 'No. All matching runs locally inside your browser tab.' }
+      { q: 'Which regex engine does this use?', a: 'It uses your browser\'s built-in JavaScript (ECMAScript) RegExp engine.' },
+      { q: 'What does the s (dotAll) flag do?', a: 'It allows the dot (.) wildcard to match newline characters as well as regular characters.' },
+      { q: 'Is my sample text sent anywhere?', a: 'No. All matching runs locally inside your browser tab.' }
     ]
   },
   {
@@ -155,26 +152,26 @@ export const generatorTools = [
     group: 'generator',
     path: '/hash-generator',
     name: 'Hash Generator',
-    seoTitle: 'Hash Generator – SHA-256, SHA-512 & SHA-1 Online | Wordflow',
-    metaDescription: 'Generate SHA-256, SHA-512, SHA-384, and SHA-1 cryptographic hashes instantly in your browser. Free, private, nothing uploaded.',
-    description: 'Generate SHA-256, SHA-512, SHA-384 & SHA-1 hashes locally.',
+    seoTitle: 'Hash Generator – SHA-256, SHA-512, SHA-384 & SHA-1 Checksum | Wordflow',
+    metaDescription: 'Generate SHA-256, SHA-512, SHA-384 and SHA-1 hashes locally in your browser. Includes uppercase toggle and built-in checksum compare/verify tool. Nothing uploaded.',
+    description: 'Compute SHA-256, SHA-512, SHA-384 & SHA-1 hashes and verify checksums locally.',
     icon: Hash,
     tag: 'Generator',
-    explanation: 'The Hash Generator computes cryptographic digests (SHA-1, SHA-256, SHA-384, and SHA-512) using your browser\'s built-in Web Crypto API. Useful for verifying checksums, inspecting API signatures, and comparing file integrity—nothing you type leaves your device.',
+    explanation: 'Compute cryptographic digests (SHA-256, SHA-512, SHA-384, and SHA-1) directly in your browser using the Web Crypto API. Includes an uppercase hex toggle and a built-in checksum verification box so you can paste an expected hash and instantly confirm whether it matches.',
     howToSteps: [
       'Type or paste your text into the input box.',
-      'Optionally toggle Uppercase output.',
-      'Copy any generated SHA-256, SHA-512, SHA-384, or SHA-1 hash with one click.'
+      'Copy any generated SHA-256, SHA-512, SHA-384, or SHA-1 hash with one click.',
+      'Optional: paste an expected hash into "Verify / Compare Hash" to confirm an exact match.'
     ],
     examples: [
-      'Checksums: Confirming two strings or payloads produce the exact same SHA-256 digest.',
-      'Webhooks: Comparing expected signature hashes during local API testing.',
-      'Learning: Seeing how a single character change completely alters a cryptographic hash.'
+      'Checksum Verification: Confirming two payloads produce the exact same SHA-256 digest.',
+      'Webhook Debugging: Comparing expected signature hashes during local development.',
+      'Integrity Checks: Seeing how even a single character change alters a digest.'
     ],
     faqs: [
-      { q: 'Can a hash be reversed back to text?', a: 'No. Cryptographic hashes are one-way digests—you cannot decode the original text from the hash.' },
-      { q: 'Which hash algorithm should I use?', a: 'SHA-256 or SHA-512 are standard choices for integrity checks and signatures. SHA-1 is included only for legacy compatibility.' },
-      { q: 'Is my input sent to a server?', a: 'No. Hashes are computed locally using crypto.subtle.digest in your browser.' }
+      { q: 'Can a SHA-256 or SHA-512 hash be reversed?', a: 'No. Cryptographic hashes are one-way digests—you cannot decrypt or decode the original text from the hash.' },
+      { q: 'Which algorithm should I use?', a: 'SHA-256 or SHA-512 are standard for checksums and integrity checks. SHA-1 is provided only for legacy compatibility.' },
+      { q: 'Is my text sent to a server?', a: 'No. Hashes are computed locally using crypto.subtle.digest in your browser.' }
     ]
   }
 ]
