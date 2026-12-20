@@ -14,6 +14,8 @@ import TypingTest from './TypingTest'
 import Games, { GAMES_LIST } from "./Games";
 import { generatorTools } from './generatorTools'
 import GeneratorBody from './GeneratorBodies'
+import ArtfulQRCodeGenerator from './ArtfulQRCodeGenerator';
+
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker
 

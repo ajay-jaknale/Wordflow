@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
+import ArtfulQRCodeGenerator from './ArtfulQRCodeGenerator'
 import { Download, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
 
 const inputStyle = {
@@ -19,6 +20,7 @@ const inputStyle = {
 // ==========================================
 function QrCodeGenerator({ kit }) {
   const { ActionButton, CopyButton } = kit
+  const [mode, setMode] = useState('classic') // classic | art
   const [type, setType] = useState('url') // url | wifi | vcard | email | sms
   const [text, setText] = useState('https://www.getwordflow.com')
   const [wifi, setWifi] = useState({ ssid: '', password: '', encryption: 'WPA', hidden: false })
@@ -150,12 +152,33 @@ function QrCodeGenerator({ kit }) {
   }
 
   return (
+    <div>
+      {/* Mode switcher */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+        <button
+          type="button"
+          className={`filter-chip ${mode === 'classic' ? 'selected' : ''}`}
+          onClick={() => setMode('classic')}
+        >
+          Classic QR
+        </button>
+        <button
+          type="button"
+          className={`filter-chip ${mode === 'art' ? 'selected' : ''}`}
+          onClick={() => setMode('art')}
+        >
+          Artful QR (Risograph)
+        </button>
+      </div>
+      {mode === 'art' ? (
+        <ArtfulQRCodeGenerator />
+      ) : (
     <div className="workspace-grid two-col">
       <section className="panel">
         <div className="panel-top"><div><h3>QR Code Content</h3><p>Static codes never expire and stay inside your browser.</p></div></div>
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '14px' }}>
           {[['url', 'Link / Text'], ['wifi', 'Wi-Fi'], ['vcard', 'vCard'], ['email', 'Email'], ['sms', 'SMS']].map(([id, lbl]) => (
-            <button key={id} type="button" className={`filter-chip ${type === id ? 'selected' : ''}`} onClick={() => setType(id)}>{lbl}</button>
+              <button key={id} type="button" className={`filter-chip ${type === id ? 'selected' : ''}`} onClick={() => setType(id)}>{lbl}</button>
           ))}
         </div>
 
@@ -222,6 +245,8 @@ function QrCodeGenerator({ kit }) {
         </div>
         <div className="tip-box" style={{ width: '100%' }}><ShieldCheck size={17} /><span>Static QR code: your data is encoded directly in the image and never uploaded.</span></div>
       </section>
+    </div>
+  )}
     </div>
   )
 }
