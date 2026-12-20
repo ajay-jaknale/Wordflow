@@ -12,6 +12,8 @@ import NewToolBody from './NewToolBodies'
 import { newTools, variantSpecs } from './extraTools'
 import TypingTest from './TypingTest'
 import Games, { GAMES_LIST } from "./Games";
+import { generatorTools } from './generatorTools'
+import GeneratorBody from './GeneratorBodies'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker
 
@@ -314,7 +316,7 @@ const variantPages = variantSpecs.map(spec => {
   return { ...spec, uiId: spec.parentId, icon: parent.icon, tag: parent.tag, relatedBlogs: parent.relatedBlogs || [], isVariant: true }
 })
 
-const allPages = [...tools, ...variantPages]
+const allPages = [...tools, ...variantPages, ...generatorTools]
 
 const blogPosts = [
   {
@@ -1273,6 +1275,7 @@ function ToolPanel({ tool, onBack, onNavigate }) {
       )}
 
       <NewToolBody ui={ui} kit={{ TextArea, ActionButton, CopyButton, DownloadDropdown, Stat, EmptyState }} countStats={countStats} />
+      <GeneratorBody ui={ui} kit={{ TextArea, ActionButton, CopyButton, DownloadDropdown, Stat, EmptyState }} />
 
       {/* RICH SEO EDITORIAL CONTENT SECTION (300-600 words per tool) */}
       <section style={{ marginTop: '50px', padding: '32px', background: 'var(--surface-2)', borderRadius: '16px', border: '1px solid var(--line)', lineHeight: '1.8' }}>
@@ -1466,6 +1469,7 @@ export default function App() {
     return [
       { id: 'typing-test', name: 'Typing Test', badge: 'Studio', onSelect: () => navigate('/typing-test') },
       ...tools.map((t) => ({ id: t.id, name: t.name, badge: t.tag, onSelect: () => { setMenuMode('text-tools'); navigate(t.path) } })),
+      ...generatorTools.map((t) => ({ id: t.id, name: t.name, badge: t.tag, onSelect: () => { setMenuMode('generators'); navigate(t.path) } })),
       ...GAMES_LIST.map((g) => ({ id: g.id, name: g.name, badge: 'Game', onSelect: () => { setMenuMode('games'); handleSelectGame(g.id) } })),
     ]
       .filter((item) => `${item.name} ${item.badge}`.toLowerCase().includes(q))
@@ -1516,7 +1520,7 @@ export default function App() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--muted)', padding: '4px 6px 8px' }}>
               <button type="button" onClick={() => setMenuMode('main')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--text)', fontWeight: '600', fontSize: '11px', cursor: 'pointer' }}>Home</button>
               <span>›</span>
-              <span style={{ color: 'var(--accent)', fontWeight: '600' }}>{menuMode === 'text-tools' ? 'Text Utilities' : 'Games'}</span>
+              <span style={{ color: 'var(--accent)', fontWeight: '600' }}>{menuMode === 'text-tools' ? 'Text Utilities' : menuMode === 'generators' ? 'Generators' : 'Games'}</span>
             </div>
           )}
 
@@ -1532,6 +1536,10 @@ export default function App() {
                 <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Layers3 size={17} /><span>Text Utilities</span></span>
                 <span style={{ fontSize: '11px', opacity: 0.7 }}>{formattedToolCount} ›</span>
               </button>
+              <button type="button" className={`nav-item ${selectedTool?.group === 'generator' ? 'active' : ''}`} onClick={() => { setMenuMode('generators'); navigate(generatorTools[0].path) }} style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', justifyContent: 'space-between' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Sparkles size={17} /><span>Generators</span></span>
+                <span style={{ fontSize: '11px', opacity: 0.7 }}>{String(generatorTools.length).padStart(2, '0')} ›</span>
+              </button>
               <button type="button" className={`nav-item ${isGames ? 'active' : ''}`} onClick={() => { setMenuMode('games'); navigate('/games') }} style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', justifyContent: 'space-between' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}><Gamepad2 size={17} /><span>Games</span></span>
                 <span style={{ fontSize: '11px', color: 'var(--accent)', fontWeight: '600' }}>{String(GAMES_LIST.length).padStart(2, '0')} ›</span>
@@ -1544,6 +1552,15 @@ export default function App() {
               <div className="side-label tools-label">TEXT UTILITIES <span>{formattedToolCount}</span></div>
               <nav className="tool-nav">
                 {tools.map((t) => { const Icon = t.icon; return <a key={t.id} href={t.path} className={`nav-item ${currentPath === t.path ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate(t.path) }}><Icon size={17} /><span>{t.name}</span></a> })}
+              </nav>
+            </>
+          )}
+
+          {menuMode === 'generators' && (
+            <>
+              <div className="side-label tools-label">GENERATORS <span>{String(generatorTools.length).padStart(2, '0')}</span></div>
+              <nav className="tool-nav">
+                {generatorTools.map((t) => { const Icon = t.icon; return <a key={t.id} href={t.path} className={`nav-item ${currentPath === t.path ? 'active' : ''}`} onClick={(e) => { e.preventDefault(); navigate(t.path) }}><Icon size={17} /><span>{t.name}</span></a> })}
               </nav>
             </>
           )}
