@@ -1712,6 +1712,20 @@ export default function App() {
               </div>
             </section>
 
+            <section style={{ marginTop: '28px' }}>
+              <div className="eyebrow">GENERATORS &amp; GAMES</div>
+              <h2 style={{ fontSize: '18px', margin: '6px 0 12px' }}>Explore Generators &amp; Brain Breaks</h2>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {generatorTools.map(tool => (
+                  <a key={tool.id} href={tool.path} className="button" style={{ fontSize: '11px', padding: '8px 12px' }} onClick={(e) => { e.preventDefault(); setMenuMode('generators'); navigate(tool.path) }}>{tool.name}</a>
+                ))}
+                {GAMES_LIST.map(game => (
+                  <a key={game.id} href={`/${game.id}`} className="button" style={{ fontSize: '11px', padding: '8px 12px' }} onClick={(e) => { e.preventDefault(); setMenuMode('games'); handleSelectGame(game.id) }}>{game.name}</a>
+                ))}
+              </div>
+            </section>
+
+
             <AdContainer />
 
             <footer style={{ marginTop: '60px', padding: '24px 0', borderTop: '1px solid var(--line)', textAlign: 'center', fontSize: '11px', color: 'var(--muted)' }}>
