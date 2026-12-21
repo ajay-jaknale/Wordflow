@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   RotateCcw, Maximize2, Minimize2, Award, TrendingUp,
-  BarChart2, Settings2, X, Check
+  BarChart2, Settings2, X, Check, Share2, Download
 } from 'lucide-react';
 
 const WORD_BANK = [
@@ -138,6 +138,397 @@ function playKeySound(ctxRef, isError = false, soundType = 'nk_creams') {
     }
   } catch {}
 }
+
+function getTypingRank(wpm) {
+  if (wpm >= 110) return { label: 'Master (Top 2%)', isElite: true };
+  if (wpm >= 90) return { label: 'Expert (Top 5%)', isElite: true };
+  if (wpm >= 75) return { label: 'Pro (Top 12%)', isElite: true };
+  if (wpm >= 60) return { label: 'Fast (Top 25%)', isElite: false };
+  if (wpm >= 45) return { label: 'Average (Top 50%)', isElite: false };
+  return { label: 'Rising', isElite: false };
+}
+
+function generateTypingResultCard({
+  wpm = 0,
+  rawWpm = 0,
+  accuracy = 100,
+  consistency = 0,
+  duration = 60,
+  correctChars = 0,
+  typos = 0,
+  missedChars = 0,
+  wpmHistory = [], // array of WPM numbers sampled per second
+  modeLabel = 'Standard',
+  metaLabel = '60s · English (Normal) · Standard',
+  isPersonalBest = false,
+}) {
+  const W = 1200;
+  const H = 900;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const FONT_SANS = 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  const AMBER = '#f59e0b';
+  const WHITE = '#f3f4f6';
+  const MUTED = '#8b92a5';
+  const SUBTLE = '#646b7d';
+
+  const drawRoundedRect = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  // 1. Outer Obsidian Background
+  ctx.fillStyle = '#0b0d12';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle ambient radial glow behind hero WPM
+  const bgGlow = ctx.createRadialGradient(W / 2, 260, 40, W / 2, 260, 520);
+  bgGlow.addColorStop(0, 'rgba(245, 158, 11, 0.06)');
+  bgGlow.addColorStop(1, 'rgba(11, 13, 18, 0)');
+  ctx.fillStyle = bgGlow;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Main Inner Card Container
+  const cardX = 48;
+  const cardY = 36;
+  const cardW = W - 96;
+  const cardH = H - 72;
+  drawRoundedRect(cardX, cardY, cardW, cardH, 22);
+  ctx.fillStyle = '#11141b';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 3. Top Header Row
+  const headerY = cardY + 46;
+
+  // Left: Personal Best badge (or subtle Completed pill if not PB)
+  if (isPersonalBest) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(245, 158, 11, 0.35)';
+    ctx.shadowBlur = 16;
+    drawRoundedRect(cardX + 34, headerY - 18, 212, 34, 8);
+    ctx.fillStyle = AMBER;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#111318';
+    ctx.font = `700 13px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('NEW PERSONAL BEST ★', cardX + 34 + 106, headerY - 1);
+  } else {
+    drawRoundedRect(cardX + 34, headerY - 18, 168, 34, 8);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 12px ${FONT_SANS}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('TYPING RESULT', cardX + 34 + 84, headerY - 1);
+  }
+
+  // Center: Mode Metadata
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 15px ${FONT_SANS}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(metaLabel, W / 2, headerY - 1);
+
+  // Right: Timestamp
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 15px ${FONT_SANS}`;
+  ctx.textAlign = 'right';
+  ctx.fillText('Just Now', cardX + cardW - 34, headerY - 1);
+
+  // Header Divider
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cardX + 34, cardY + 84);
+  ctx.lineTo(cardX + cardW - 34, cardY + 84);
+  ctx.stroke();
+
+  const FONT_MONO = '"JetBrains Mono", ui-monospace, monospace';
+
+  // 4. Hero WPM Section
+  const wpmStr = String(Math.round(wpm));
+  ctx.font = `700 132px ${FONT_MONO}`;
+  const numWidth = ctx.measureText(wpmStr).width;
+  ctx.font = `700 42px ${FONT_MONO}`;
+  const unitWidth = ctx.measureText(' WPM').width;
+  const totalHeroW = numWidth + unitWidth;
+  const heroStartX = (W - totalHeroW) / 2;
+  const heroBaselineY = 264;
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = AMBER;
+  ctx.font = `700 132px ${FONT_MONO}`;
+  ctx.fillText(wpmStr, heroStartX, heroBaselineY);
+
+  ctx.font = `700 42px ${FONT_MONO}`;
+  ctx.fillText(' WPM', heroStartX + numWidth + 6, heroBaselineY - 2);
+
+
+  // WORDS PER MINUTE subtitle
+  ctx.textAlign = 'center';
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 15px ${FONT_SANS}`;
+  ctx.fillText('W O R D S   P E R   M I N U T E', W / 2, 298);
+
+  // RAW WPM subtitle
+  ctx.fillStyle = '#c49b56';
+  ctx.font = `600 18px ${FONT_SANS}`;
+  ctx.fillText(`RAW WPM: ${Math.round(rawWpm || wpm)}`, W / 2, 342);
+
+  // 5. Speed Graph with X & Y Axes
+  const gx = cardX + 94;
+  const gy = 388;
+  const gw = cardW - 140;
+  const gh = 114;
+
+  const samples = wpmHistory.length >= 2 ? wpmHistory : [0, wpm, wpm];
+  const rawMax = Math.max(...samples, wpm, 40);
+  const yMax = Math.ceil(rawMax / 40) * 40; // Clean 40-step ceiling (e.g., 120, 160, 200)
+  const ySteps = 4;
+
+  // Horizontal grid lines + Y-axis numbers
+  ctx.font = `500 12px ${FONT_SANS}`;
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i <= ySteps; i++) {
+    const val = Math.round((yMax / ySteps) * i);
+    const yPos = gy + gh - (gh / ySteps) * i;
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(gx, yPos);
+    ctx.lineTo(gx + gw, yPos);
+    ctx.stroke();
+
+    ctx.fillStyle = SUBTLE;
+    ctx.fillText(String(val), gx - 12, yPos);
+  }
+
+  // Rotated Y-axis label: SPEED (WPM)
+  ctx.save();
+  ctx.translate(cardX + 44, gy + gh / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = SUBTLE;
+  ctx.font = `600 11px ${FONT_SANS}`;
+  ctx.fillText('SPEED (WPM)', 0, 0);
+  ctx.restore();
+
+  // X-axis tick labels (0s ... duration)
+  const xTicks = 4;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.font = `500 12px ${FONT_SANS}`;
+  ctx.fillStyle = SUBTLE;
+  for (let i = 0; i <= xTicks; i++) {
+    const sec = Math.round((duration / xTicks) * i);
+    const xPos = gx + (gw / xTicks) * i;
+    ctx.fillText(`${sec}s`, xPos, gy + gh + 10);
+  }
+
+  // X-axis title: TIME (SECONDS)
+  ctx.font = `600 11px ${FONT_SANS}`;
+  ctx.fillText('TIME (SECONDS)', gx + gw / 2, gy + gh + 30);
+
+  // Dashed average WPM reference line
+  const avgY = gy + gh - (Math.min(wpm, yMax) / yMax) * gh;
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(gx, avgY);
+  ctx.lineTo(gx + gw, avgY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Build curve coordinates (downsample cleanly to ~13 points so dots stay uncluttered)
+  const maxDots = 13;
+  const step = Math.max(1, Math.floor((samples.length - 1) / (maxDots - 1)));
+  const points = [];
+  for (let i = 0; i < samples.length; i += step) {
+    points.push({
+      x: gx + (i / Math.max(1, samples.length - 1)) * gw,
+      y: gy + gh - (Math.min(samples[i], yMax) / yMax) * gh,
+    });
+  }
+  const lastIdx = samples.length - 1;
+  if (points[points.length - 1].x < gx + gw - 1) {
+    points.push({
+      x: gx + gw,
+      y: gy + gh - (Math.min(samples[lastIdx], yMax) / yMax) * gh,
+    });
+  }
+
+  const traceSmoothCurve = () => {
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[i];
+      const p1 = points[i + 1];
+      const midX = (p0.x + p1.x) / 2;
+      const midY = (p0.y + p1.y) / 2;
+      ctx.quadraticCurveTo(p0.x, p0.y, midX, midY);
+    }
+    const last = points[points.length - 1];
+    ctx.lineTo(last.x, last.y);
+  };
+
+  // Gradient area under curve
+  ctx.beginPath();
+  traceSmoothCurve();
+  ctx.lineTo(gx + gw, gy + gh);
+  ctx.lineTo(gx, gy + gh);
+  ctx.closePath();
+  const areaGrad = ctx.createLinearGradient(0, gy, 0, gy + gh);
+  areaGrad.addColorStop(0, 'rgba(245, 158, 11, 0.24)');
+  areaGrad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+  ctx.fillStyle = areaGrad;
+  ctx.fill();
+
+  // Amber curve stroke
+  ctx.beginPath();
+  traceSmoothCurve();
+  ctx.strokeStyle = AMBER;
+  ctx.lineWidth = 2.8;
+  ctx.stroke();
+
+  // Dots along curve
+  points.forEach((pt) => {
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = AMBER;
+    ctx.fill();
+  });
+
+  // 6. Six-Tile Metric Grid (2 rows × 3 columns)
+  const rank = getTypingRank(wpm);
+  const tiles = [
+    { label: 'ACCURACY', value: `${Number(accuracy).toFixed(1)}%`, accent: true },
+    { label: 'CONSISTENCY', value: `${Number(consistency).toFixed(1)}%`, accent: false },
+    { label: 'TIME', value: `${Number(duration).toFixed(1)}s`, accent: false },
+    {
+      label: 'KEYSTROKES',
+      value: `${correctChars} / ${typos} / ${missedChars}`,
+      sub: 'correct / typos / missed',
+      accent: false,
+    },
+    { label: 'RANK / TIER', value: rank.label, accent: true, star: rank.isElite },
+    { label: 'TEST MODE', value: modeLabel, accent: false },
+  ];
+
+  const gridX = cardX + 34;
+  const gridY = 568;
+  const colGap = 20;
+  const rowGap = 18;
+  const tileW = (cardW - 68 - colGap * 2) / 3;
+  const tileH = 88;
+
+  tiles.forEach((tile, i) => {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const tx = gridX + col * (tileW + colGap);
+    const ty = gridY + row * (tileH + rowGap);
+
+    drawRoundedRect(tx, ty, tileW, tileH, 12);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.022)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Tile label + arrow
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 12px ${FONT_SANS}`;
+    ctx.fillText(`${tile.label}  →`, tx + 20, ty + 18);
+
+    // Optional star in top-right (Rank tile)
+    if (tile.star) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = AMBER;
+      ctx.font = `700 16px ${FONT_SANS}`;
+      ctx.fillText('★', tx + tileW - 20, ty + 16);
+    }
+
+    // Tile value
+    ctx.textAlign = 'left';
+    ctx.fillStyle = tile.accent ? AMBER : WHITE;
+    ctx.font = `700 24px ${FONT_SANS}`;
+    ctx.fillText(tile.value, tx + 20, ty + 46);
+
+    // Optional inline caption (Keystrokes tile)
+    if (tile.sub) {
+      const valW = ctx.measureText(tile.value).width;
+      ctx.fillStyle = SUBTLE;
+      ctx.font = `500 12px ${FONT_SANS}`;
+      ctx.fillText(tile.sub, tx + 20 + valW + 12, ty + 54);
+    }
+  });
+
+  // 7. Footer Bar
+  const footerY = cardY + cardH - 42;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cardX + 34, footerY - 26);
+  ctx.lineTo(cardX + cardW - 34, footerY - 26);
+  ctx.stroke();
+
+  // Left: Brand + URL
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = WHITE;
+  ctx.font = `700 15px ${FONT_SANS}`;
+  const brandText = 'Wordflow Typing Test';
+  ctx.fillText(brandText, cardX + 34, footerY);
+
+  const brandW = ctx.measureText(brandText).width;
+  ctx.fillStyle = MUTED;
+  ctx.font = `500 15px ${FONT_SANS}`;
+  ctx.fillText('  ·  getwordflow.com/typing-test', cardX + 34 + brandW, footerY);
+
+  // Right: Verified pill
+  const pillW = 248;
+  const pillH = 28;
+  const pillX = cardX + cardW - 34 - pillW;
+  drawRoundedRect(pillX, footerY - pillH / 2, pillW, pillH, 6);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = MUTED;
+  ctx.font = `600 11px ${FONT_SANS}`;
+  ctx.fillText('SHAREABLE RESULT CARD · VERIFIED', pillX + pillW / 2, footerY + 0.5);
+
+  return canvas;
+}
+
 
 export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSettings }) {
   const [category, setCategory] = useState('words'); // 'words' | 'quotes' | 'calm'
@@ -583,6 +974,76 @@ export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSe
       document.exitFullscreen?.();
       setIsFullscreen(false);
     }
+  };
+
+  const [shareStatus, setShareStatus] = useState('');
+
+  const getCardCanvas = () => {
+    const modeLabel = category.charAt(0).toUpperCase() + category.slice(1);
+    const timeLabel = duration > 0 ? `${duration}s` : `${results.activeSeconds}s (Zen)`;
+    const modifiers = [
+      includeCaps && 'Caps',
+      includeNumbers && 'Numbers',
+      includePunctuation && 'Punctuation',
+    ].filter(Boolean);
+    const metaLabel = `${timeLabel} · ${modeLabel}${modifiers.length ? ` · ${modifiers.join(' + ')}` : ''}`;
+
+    return generateTypingResultCard({
+      wpm: results.wpm,
+      rawWpm: results.rawWpm,
+      accuracy: results.accuracy,
+      consistency: results.consistency,
+      duration: results.activeSeconds,
+      correctChars: results.correct,
+      typos: results.errors,
+      missedChars: 0,
+      wpmHistory: wpmTimeline.map(p => p.wpm),
+      modeLabel,
+      metaLabel,
+      isPersonalBest: results.wpm > 0 && results.wpm >= results.personalBest,
+    });
+  };
+
+  const handleShareResult = async () => {
+    const canvas = getCardCanvas();
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], `wordflow-${results.wpm}wpm.png`, { type: 'image/png' });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `Wordflow Typing Test — ${results.wpm} WPM`,
+            text: `I just typed ${results.wpm} WPM (${results.accuracy}% accuracy) on Wordflow!`,
+            files: [file],
+          });
+          return;
+        } catch {
+          return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        setShareStatus('Copied card!');
+        setTimeout(() => setShareStatus(''), 2500);
+      } catch {
+        const link = document.createElement('a');
+        link.download = `wordflow-${results.wpm}wpm.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        setShareStatus('Downloaded PNG!');
+        setTimeout(() => setShareStatus(''), 2500);
+      }
+    }, 'image/png');
+  };
+
+  const handleDownloadCard = () => {
+    const canvas = getCardCanvas();
+    const link = document.createElement('a');
+    link.download = `wordflow-${results.wpm}wpm.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
   };
 
   return (
@@ -1073,6 +1534,12 @@ export default function TypingTest({ isSettingsOpen, onToggleSettings, onCloseSe
           <div className="wf-result-actions">
             <button type="button" className="wf-btn-primary" onClick={() => resetTest()}>
               <RotateCcw size={15} /> Try Again
+            </button>
+            <button type="button" className="wf-btn-secondary" onClick={handleShareResult}>
+              <Share2 size={15} /> {shareStatus || 'Share Result'}
+            </button>
+            <button type="button" className="wf-btn-secondary" onClick={handleDownloadCard}>
+              <Download size={15} /> Save Card
             </button>
             <button
               type="button"

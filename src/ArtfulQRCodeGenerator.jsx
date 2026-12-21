@@ -1,72 +1,170 @@
 import React, { useState, useEffect, useRef } from 'react';
 import QRCode from 'qrcode';
 
-const ART_PRESETS = [
-  // --- MASTERPIECES (8) ---
-  { id: 'vangogh-self', name: 'Van Gogh (Self-Portrait)', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=400&auto=format&fit=crop' },
-  { id: 'wave-hokusai', name: 'Hokusai (The Great Wave)', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1578301978693-85fa9c0320b9?q=80&w=400&auto=format&fit=crop' },
-  { id: 'monet-lilies', name: 'Monet (Water Lilies)', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1579783928621-7a13d66a62d1?q=80&w=400&auto=format&fit=crop' },
-  { id: 'klimt-kiss', name: 'Gustav Klimt (The Kiss)', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1580136579312-94651dfd596d?q=80&w=400&auto=format&fit=crop' },
-  { id: 'classic-oil-1', name: 'Classical Floral Oil', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?q=80&w=400&auto=format&fit=crop' },
-  { id: 'classic-oil-2', name: 'Impressionist Garden', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1578301978018-3005759f48f7?q=80&w=400&auto=format&fit=crop' },
-  { id: 'abstract-paint', name: 'Abstract Expressionist', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1541961017774-22349e4a1262?q=80&w=400&auto=format&fit=crop' },
-  { id: 'vintage-fresco', name: 'Classical Oil', category: 'Masterpieces', url: 'https://images.unsplash.com/photo-1576016770956-debb63d92058?q=80&w=400&auto=format&fit=crop' },
+const CURATED_ART = [
+  // --- MASTERPIECES (12) ---
+  { category: 'Masterpieces', name: 'Van Gogh — Starry Night', file: 'File:Van Gogh - Starry Night - Google Art Project.jpg' },
+  { category: 'Masterpieces', name: 'Gustav Klimt — The Kiss', file: 'File:The Kiss - Gustav Klimt - Google Cultural Institute.jpg' },
+  { category: 'Masterpieces', name: 'Hokusai — The Great Wave', file: 'File:Katsushika Hokusai - The Great Wave off the Coast of Kanagawa.jpg' },
+  { category: 'Masterpieces', name: 'Claude Monet — Impression, Sunrise', file: 'File:Monet - Impression, Sunrise.jpg' },
+  { category: 'Masterpieces', name: 'Van Gogh — Café Terrace at Night', file: 'File:Vincent Willem van Gogh - Cafe Terrace at Night (Yorck).jpg' },
+  { category: 'Masterpieces', name: 'Georges Seurat — La Grande Jatte', file: 'File:Georges Seurat - A Sunday on La Grande Jatte -- 1884 - Google Art Project.jpg' },
+  { category: 'Masterpieces', name: 'Edvard Munch — The Scream', file: 'File:Edvard Munch - The Scream - Google Art Project.jpg' },
+  { category: 'Masterpieces', name: 'Kandinsky — Concentric Circles', file: 'File:Wassily Kandinsky Color Study. Squares with Concentric Circles.jpg' },
+  { category: 'Masterpieces', name: 'Kandinsky — Yellow-Red-Blue', file: 'File:Gelb-Rot-Blau, by Wassily Kandinsky.jpg' },
+  { category: 'Masterpieces', name: 'Kandinsky — Composition VII', file: 'File:Composition VII - Wassily Kandinsky, GAC.jpg' },
+  { category: 'Masterpieces', name: 'Henri Rousseau — Sleeping Gypsy', file: 'File:Henri Rousseau 010.jpg' },
+  { category: 'Masterpieces', name: 'Botticelli — Birth of Venus', file: 'File:Sandro Botticelli - La nascita di Venere - Google Art Project - edited.jpg' },
 
+  // --- ANIMALS (12) ---
+  { category: 'Animals', name: 'Franz Marc — The Tiger', file: 'File:Marc, Franz - The Tiger - Google Art Project.jpg' },
+  { category: 'Animals', name: 'Franz Marc — The Foxes', file: 'File:Franz Marc - The Foxes - Google Art Project.jpg' },
+  { category: 'Animals', name: 'Franz Marc — Blue Horse', file: 'File:Marc, Franz - Blue Horse I - Google Art Project.jpg' },
+  { category: 'Animals', name: 'Franz Marc — Yellow Cow', file: 'File:Franz Marc-The Yellow Cow-1911.jpg' },
+  { category: 'Animals', name: 'Henri Rousseau — Tropical Tiger', file: 'File:Surprised-Rousseau.jpg' },
+  { category: 'Animals', name: 'Ohara Koson — Kingfisher', file: 'File:Koson - kingfisher.jpg' },
+  { category: 'Animals', name: 'Ohara Koson — Koi Carp', file: 'File:Koson - carps.jpg' },
+  { category: 'Animals', name: 'Ohara Koson — Peacock', file: 'File:Koson - peacock.jpg' },
+  { category: 'Animals', name: 'Ohara Koson — Mandarin Ducks', file: 'File:Koson - mandarin-ducks.jpg' },
+  { category: 'Animals', name: 'Ohara Koson — Crow & Blossom', file: 'File:Crow and blossom by Ohara Koson.jpg' },
+  { category: 'Animals', name: 'Audubon — Greater Flamingo', file: 'File:Audubon-Flamingo.jpg' },
+  { category: 'Animals', name: 'Audubon — Whooping Crane', file: 'File:226 Hooping Crane.jpg' },
 
+  // --- PLANTS (12) ---
+  { category: 'Plants', name: 'Van Gogh — Sunflowers', file: 'File:Vincent van Gogh - Sunflowers (1888, National Gallery London).jpg' },
+  { category: 'Plants', name: 'Van Gogh — Almond Blossom', file: 'File:Vincent van Gogh - Almond blossom - Google Art Project.jpg' },
+  { category: 'Plants', name: 'Van Gogh — Irises', file: 'File:Vincent van Gogh - Irises (1889).jpg' },
+  { category: 'Plants', name: 'Claude Monet — Water Lilies', file: 'File:Claude Monet - Water Lilies - 1933.1157 - Art Institute of Chicago.jpg' },
+  { category: 'Plants', name: 'Monet — Garden at Giverny', file: 'File:Claude Monet The Artist\'s Garden at Giverny.jpg' },
+  { category: 'Plants', name: 'Klimt — Farm Garden', file: 'File:Gustav Klimt, 1907, Farm Garden with Sunflowers, Österreichische Galerie Belvedere.jpg' },
+  { category: 'Plants', name: 'Klimt — Birch Forest', file: 'File:Gustav klimt birch forest100550).jpg' },
+  { category: 'Plants', name: 'Henri Rousseau — Exotic Jungle', file: 'File:Henri Rousseau - Exotic Landscape.jpg' },
+  { category: 'Plants', name: 'Henri Rousseau — Equatorial Jungle', file: 'File:Henri Rousseau, The Equatorial Jungle, 1909, NGA 46688.jpg' },
+  { category: 'Plants', name: 'Odilon Redon — Vase of Flowers', file: 'File:Odilon Redon - Vase of Flowers - Google Art Project.jpg' },
+  { category: 'Plants', name: 'Odilon Redon — Mixed Flowers', file: 'File:Odilon Redon - Large Green Vase with Mixed Flowers - Google Art Project.jpg' },
+  { category: 'Plants', name: 'Ohara Koson — Flowering Iris', file: 'File:Koson - flowering-iris-1934.jpg' },
 
-  // --- LANDMARKS & PLACES (8) ---
-  { id: 'fuji-japan', name: 'Mount Fuji', category: 'Places', url: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=400&auto=format&fit=crop' },
-  { id: 'eiffel-paris', name: 'Eiffel Tower, Paris', category: 'Places', url: 'https://images.unsplash.com/photo-1511739001486-6bfe10ce785f?q=80&w=400&auto=format&fit=crop' },
-  { id: 'venice-canal', name: 'Venice Grand Canal', category: 'Places', url: 'https://images.unsplash.com/photo-1514890547357-a9ee288728e0?q=80&w=400&auto=format&fit=crop' },
-  { id: 'colosseum-rome', name: 'Colosseum, Rome', category: 'Places', url: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?q=80&w=400&auto=format&fit=crop' },
-  { id: 'taj-mahal', name: 'Taj Mahal, Agra', category: 'Places', url: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=400&auto=format&fit=crop' },
-  { id: 'kyoto-temple', name: 'Kyoto Pagoda', category: 'Places', url: 'https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?q=80&w=400&auto=format&fit=crop' },
-  { id: 'santorini-greece', name: 'Santorini Coast', category: 'Places', url: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?q=80&w=400&auto=format&fit=crop' },
-  { id: 'big-ben', name: 'London Skyline', category: 'Places', url: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?q=80&w=400&auto=format&fit=crop' },
-
-  // --- ANIMALS (6) ---
-  { id: 'vintage-tiger', name: 'Bengal Tiger', category: 'Animals', url: 'https://images.unsplash.com/photo-1507608869274-d3177c8bb4c7?q=80&w=400&auto=format&fit=crop' },
-  { id: 'audubon-birds', name: 'Tropical Bird', category: 'Animals', url: 'https://images.unsplash.com/photo-1551024709-8f23befc6f87?q=80&w=400&auto=format&fit=crop' },
-  { id: 'owl-portrait', name: 'Woodland Owl', category: 'Animals', url: 'https://images.unsplash.com/photo-1543549790-8b5f4a028cfb?q=80&w=400&auto=format&fit=crop' },
-  { id: 'fox-autumn', name: 'Red Fox', category: 'Animals', url: 'https://images.unsplash.com/photo-1474511320723-9a56873867b5?q=80&w=400&auto=format&fit=crop' },
-  { id: 'koi-fish', name: 'Koi Pond', category: 'Animals', url: 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?q=80&w=400&auto=format&fit=crop' },
-  { id: 'butterfly-macro', name: 'Monarch Butterfly', category: 'Animals', url: 'https://images.unsplash.com/photo-1452570053594-1b985d6ea890?q=80&w=400&auto=format&fit=crop' },
-
-  // --- PLANTS & NATURE (6) ---
-  { id: 'botanical-ferns', name: 'Botanical Ferns', category: 'Plants', url: 'https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=400&auto=format&fit=crop' },
-  { id: 'sunflowers', name: 'Sunflower Field', category: 'Plants', url: 'https://images.unsplash.com/photo-1470509037663-253afd7f0f51?q=80&w=400&auto=format&fit=crop' },
-  { id: 'cherry-blossom', name: 'Cherry Blossoms', category: 'Plants', url: 'https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=400&auto=format&fit=crop' },
-  { id: 'autumn-leaves', name: 'Autumn Maple', category: 'Plants', url: 'https://images.unsplash.com/photo-1507371341162-763b5e419408?q=80&w=400&auto=format&fit=crop' },
-  { id: 'monstera-leaf', name: 'Tropical Monstera', category: 'Plants', url: 'https://images.unsplash.com/photo-1509423350716-97f9360b4e09?q=80&w=400&auto=format&fit=crop' },
-  { id: 'lavender-rows', name: 'Lavender Field', category: 'Plants', url: 'https://images.unsplash.com/photo-1499002238440-d264edd596ec?q=80&w=400&auto=format&fit=crop' },
+  // --- PLACES (12) ---
+  { category: 'Places', name: 'Hokusai — Red Fuji', file: 'File:Red Fuji southern wind clear morning.jpg' },
+  { category: 'Places', name: 'Monet — Japanese Bridge', file: 'File:Claude Monet - Water Lilies and Japanese Bridge.jpg' },
+  { category: 'Places', name: 'Paul Signac — Port of Saint-Tropez', file: 'File:Paul Signac - The Port of Saint-Tropez - Google Art Project.jpg' },
+  { category: 'Places', name: 'Paul Signac — Venice Grand Canal', file: 'File:Paul Signac, Grand Canal (Venise).jpg' },
+  { category: 'Places', name: 'Monet — San Giorgio Maggiore, Venice', file: 'File:Monet, Claude - The Church of San Giorgio Maggiore, Venice - Google Art Project.jpg' },
+  { category: 'Places', name: 'Monet — Houses of Parliament', file: 'File:Claude Monet - Houses of Parliament, Sunlight Effect (Le Parlement, effet de soleil) - Google Art Project.jpg' },
+  { category: 'Places', name: 'Van Gogh — Starry Night Over the Rhône', file: 'File:Starry Night Over the Rhone.jpg' },
+  { category: 'Places', name: 'Van Gogh — Wheat Field with Cypresses', file: 'File:Vincent van Gogh - Wheat Field with Cypresses (National Gallery version).jpg' },
+  { category: 'Places', name: 'Claude Monet — Poppy Field', file: 'File:Claude Monet - Poppy Field - Google Art Project.jpg' },
+  { category: 'Places', name: 'Paul Signac — Pine Tree at Saint-Tropez', file: 'File:Paul Signac, 1909, The Pine Tree at Saint Tropez, oil on canvas, 72 x 92 cm, Pushkin Museum, Moscow.jpg' },
+  { category: 'Places', name: 'Hiroshige — Cherry Blossoms & Fuji', file: 'File:Hiroshige, 36 Views of Mount Fuji Series 7.jpg' },
+  { category: 'Places', name: 'Hokusai — Fuji from Mannen Bridge', file: 'File:Fuji seen through the Mannen bridge at Fukagawa.jpg' },
 ];
+
+
 
 
 export default function ArtfulQRCodeGenerator() {
   const [text, setText] = useState('https://www.getwordflow.com');
-  const [selectedPreset, setSelectedPreset] = useState(ART_PRESETS[0]);
+  const [contentType, setContentType] = useState('link'); // 'link' | 'wifi' | 'vcard' | 'email' | 'sms'
+  const [wifi, setWifi] = useState({ ssid: '', password: '', encryption: 'WPA', hidden: false });
+  const [vcard, setVcard] = useState({ firstName: '', lastName: '', phone: '', email: '', org: '', url: '' });
+  const [emailData, setEmailData] = useState({ to: '', subject: '', body: '' });
+  const [sms, setSms] = useState({ phone: '', message: '' });
+  const [exportSize, setExportSize] = useState(900);
+  const [ecLevel, setEcLevel] = useState('H');
+  const [presets, setPresets] = useState([]);
+  const [selectedPreset, setSelectedPreset] = useState(null);
+  const [loadingArt, setLoadingArt] = useState(true);
   const [customImage, setCustomImage] = useState(null);
   const [grain, setGrain] = useState(32);       // Film grain amount
   const [dotScale, setDotScale] = useState(0.42); // Halftone dot size
   const [contrast, setContrast] = useState(65);   // Blending balance
   const [category, setCategory] = useState('Masterpieces');
   
+    // Load 48 curated vibrant public-domain paintings (12 per category)
+  useEffect(() => {
+    const cached = sessionStorage.getItem('wf_art_presets_v4');
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (parsed.length > 0) {
+        setPresets(parsed);
+        setSelectedPreset(parsed[0]);
+        setLoadingArt(false);
+        return;
+      }
+    }
+
+    let cancelled = false;
+    async function loadPaintings() {
+      try {
+        const categories = ['Masterpieces', 'Animals', 'Plants', 'Places'];
+        const urlMap = new Map();
+
+        await Promise.all(
+          categories.map(async (cat) => {
+            const titles = CURATED_ART.filter((a) => a.category === cat)
+              .map((a) => a.file)
+              .join('|');
+            const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&titles=${encodeURIComponent(
+              titles
+            )}&prop=imageinfo&iiprop=url&iiurlwidth=500&format=json&origin=*`;
+
+            const res = await fetch(apiUrl);
+            if (!res.ok) return;
+            const json = await res.json();
+            Object.values(json.query?.pages || {}).forEach((p) => {
+              const thumb = p.imageinfo?.[0]?.thumburl;
+              if (p.title && thumb) {
+                urlMap.set(p.title.toLowerCase(), thumb);
+              }
+            });
+          })
+        );
+
+        if (cancelled) return;
+        const resolved = CURATED_ART.map((item, idx) => ({
+          id: `${item.category.toLowerCase()}-${idx}`,
+          name: item.name,
+          category: item.category,
+          url: urlMap.get(item.file.toLowerCase()),
+        })).filter((item) => Boolean(item.url));
+
+        setPresets(resolved);
+        setSelectedPreset(resolved[0] || null);
+        if (resolved.length > 0) {
+          sessionStorage.setItem('wf_art_presets_v4', JSON.stringify(resolved));
+        }
+      } catch (err) {
+        console.error('Failed to load curated paintings:', err);
+      } finally {
+        if (!cancelled) setLoadingArt(false);
+      }
+    }
+
+    loadPaintings();
+    return () => { cancelled = true; };
+  }, []);
+
+
   const canvasRef = useRef(null);
   const [loadedImg, setLoadedImg] = useState(null);
 
-  // Load image whenever preset or custom upload changes
+    // Load image whenever preset or custom upload changes
   useEffect(() => {
+    const src = customImage || selectedPreset?.url;
+    if (!src) return;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => setLoadedImg(img);
-    img.src = customImage || selectedPreset.url;
+    img.src = src;
   }, [selectedPreset, customImage]);
+
 
   // Redraw canvas on value change
   useEffect(() => {
     if (!loadedImg || !canvasRef.current) return;
     renderArtQr(canvasRef.current, loadedImg);
-  }, [text, loadedImg, grain, dotScale, contrast]);
+  }, [text, contentType, wifi, vcard, emailData, sms, exportSize, ecLevel, loadedImg, grain, dotScale, contrast]);
+
 
   const handleCustomUpload = (e) => {
     const file = e.target.files[0];
@@ -76,97 +174,165 @@ export default function ArtfulQRCodeGenerator() {
     }
   };
   const handleRandomArt = () => {
-    const random = ART_PRESETS[Math.floor(Math.random() * ART_PRESETS.length)];
+    if (!presets.length) return;
+    const random = presets[Math.floor(Math.random() * presets.length)];
     setCategory(random.category);
     setSelectedPreset(random);
     setCustomImage(null);
   };
 
+  const getQrPayload = () => {
+    const esc = (s = '') => s.replace(/([\\;,:"])/g, '\\$1');
+
+    if (contentType === 'wifi') {
+      if (!wifi.ssid.trim()) return 'https://www.getwordflow.com';
+      return `WIFI:T:${wifi.encryption};S:${esc(wifi.ssid)};P:${esc(wifi.password)};H:${wifi.hidden ? 'true' : 'false'};;`;
+    }
+    if (contentType === 'vcard') {
+      const fullName = `${vcard.firstName} ${vcard.lastName}`.trim();
+      if (!fullName && !vcard.phone && !vcard.email) return 'https://www.getwordflow.com';
+      return [
+        'BEGIN:VCARD',
+        'VERSION:3.0',
+        `N:${vcard.lastName};${vcard.firstName};;;`,
+        `FN:${fullName}`,
+        vcard.org ? `ORG:${vcard.org}` : '',
+        vcard.phone ? `TEL:${vcard.phone}` : '',
+        vcard.email ? `EMAIL:${vcard.email}` : '',
+        vcard.url ? `URL:${vcard.url}` : '',
+        'END:VCARD',
+      ].filter(Boolean).join('\n');
+    }
+    if (contentType === 'email') {
+      if (!emailData.to.trim()) return 'https://www.getwordflow.com';
+      const params = new URLSearchParams();
+      if (emailData.subject) params.set('subject', emailData.subject);
+      if (emailData.body) params.set('body', emailData.body);
+      const q = params.toString();
+      return `mailto:${emailData.to.trim()}${q ? `?${q}` : ''}`;
+    }
+    if (contentType === 'sms') {
+      if (!sms.phone.trim()) return 'https://www.getwordflow.com';
+      return `SMSTO:${sms.phone.trim()}:${sms.message || ''}`;
+    }
+    return text.trim() || 'https://www.getwordflow.com';
+  };
+
+
   const renderArtQr = (canvas, bgImg) => {
-    const ctx = canvas.getContext('2d');
-    const qr = QRCode.create(text, { errorCorrectionLevel: 'H' });
-    const count = qr.modules.size;
-    const data = qr.modules.data;
-
-    const size = 800;
-    const padding = 60; // Card border margin
-    const innerSize = size - padding * 2;
-    const cell = innerSize / count;
-
+    const size = exportSize;
     canvas.width = size;
     canvas.height = size;
+    const ctx = canvas.getContext('2d');
 
-    // 1. Base card background
-    ctx.fillStyle = '#FFFFFF';
+    const qr = QRCode.create(getQrPayload(), {
+      errorCorrectionLevel: ecLevel,
+    });
+    const count = qr.modules.size;
+    const quiet = 3; // Clean border so phone cameras detect the QR immediately
+    const totalModules = count + quiet * 2;
+    const cell = size / totalModules;
+    const pad = quiet * cell;
+    const qrArea = count * cell;
+
+    // 1. Clean warm-paper quiet zone background
+    ctx.fillStyle = '#f8f6f0';
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle drop shadow on the inner artwork area
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.08)';
-    ctx.shadowBlur = 15;
-    ctx.fillRect(padding, padding, innerSize, innerSize);
-    ctx.shadowBlur = 0; // reset
-
-    // 2. Draw artwork clipped inside inner card
+    // 2. Draw painting cropped to cover the QR area (leaving quiet zone clean)
     ctx.save();
     ctx.beginPath();
-    ctx.rect(padding, padding, innerSize, innerSize);
+    ctx.rect(pad, pad, qrArea, qrArea);
     ctx.clip();
 
     const imgRatio = bgImg.width / bgImg.height;
-    let w = innerSize, h = innerSize, x = padding, y = padding;
+    let drawW = qrArea;
+    let drawH = qrArea;
+    let offsetX = pad;
+    let offsetY = pad;
     if (imgRatio > 1) {
-      w = innerSize * imgRatio;
-      x = padding - (w - innerSize) / 2;
+      drawW = qrArea * imgRatio;
+      offsetX = pad - (drawW - qrArea) / 2;
     } else {
-      h = innerSize / imgRatio;
-      y = padding - (h - innerSize) / 2;
+      drawH = qrArea / imgRatio;
+      offsetY = pad - (drawH - qrArea) / 2;
     }
+    ctx.drawImage(bgImg, offsetX, offsetY, drawW, drawH);
 
-    ctx.filter = `contrast(${1 + contrast / 200}) saturate(1.15)`;
-    ctx.drawImage(bgImg, x, y, w, h);
-    ctx.filter = 'none';
+    // Subtle tonal wash based on contrast slider so dots pop cleanly
+    const wash = Math.max(0, Math.min(0.45, (contrast - 40) / 150));
+    if (wash > 0) {
+      ctx.fillStyle = `rgba(248, 246, 240, ${wash})`;
+      ctx.fillRect(pad, pad, qrArea, qrArea);
+    }
     ctx.restore();
 
-    // 3. Render modules & position markers
-    const isFinder = (r, c) => (r < 8 && c < 8) || (r < 8 && c >= count - 8) || (r >= count - 8 && c < 8);
+    // Helper: check if (row, col) is inside one of the 3 corner finder patterns (including 1-cell separator)
+    const isFinder = (r, c) =>
+      (r < 8 && c < 8) ||
+      (r < 8 && c >= count - 8) ||
+      (r >= count - 8 && c < 8);
+
+    // 3. Draw data modules: BOTH dark and light center dots so dark art never corrupts white modules
+    const scale = Math.max(0.36, Math.min(0.75, dotScale));
+    const dotSize = cell * scale;
+    const dotOffset = (cell - dotSize) / 2;
 
     for (let r = 0; r < count; r++) {
       for (let c = 0; c < count; c++) {
-        const isDark = data[r * count + c] === 1;
-        const px = padding + c * cell;
-        const py = padding + r * cell;
+        if (isFinder(r, c)) continue;
+        const isDark = qr.modules.get(r, c);
+        const x = pad + c * cell + dotOffset;
+        const y = pad + r * cell + dotOffset;
 
-        if (isFinder(r, c)) {
-          // Classic solid corner markers from id-3ced-6-image.png
-          ctx.fillStyle = isDark ? '#141413' : '#F6F4F0';
-          ctx.fillRect(px, py, cell + 0.3, cell + 0.3);
-        } else if (isDark) {
-          // Halftone dither dot with organic slight jitter
-          const jitterX = (Math.random() - 0.5) * cell * 0.05;
-          const jitterY = (Math.random() - 0.5) * cell * 0.05;
-          const radius = (cell * dotScale * 0.5) * (0.92 + Math.random() * 0.16);
-
-          ctx.beginPath();
-          ctx.arc(px + cell / 2 + jitterX, py + cell / 2 + jitterY, radius, 0, Math.PI * 2);
-          ctx.fillStyle = '#141413';
-          ctx.fill();
-        }
+        ctx.fillStyle = isDark ? 'rgba(15, 15, 18, 0.94)' : 'rgba(250, 248, 244, 0.92)';
+        ctx.beginPath();
+        ctx.arc(x + dotSize / 2, y + dotSize / 2, dotSize / 2, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
-    // 4. Heavy analog film grain pass over the whole image
+    // 4. Draw crisp, high-contrast Finder Patterns (corners)
+    const drawFinder = (startRow, startCol) => {
+      const x = pad + startCol * cell;
+      const y = pad + startRow * cell;
+
+      // White 1-cell separator backing
+      ctx.fillStyle = '#faf8f4';
+      ctx.fillRect(x - cell * 0.5, y - cell * 0.5, cell * 8, cell * 8);
+
+      // Outer 7x7 dark frame
+      ctx.fillStyle = '#111114';
+      ctx.fillRect(x, y, cell * 7, cell * 7);
+
+      // Inner 5x5 light frame
+      ctx.fillStyle = '#faf8f4';
+      ctx.fillRect(x + cell, y + cell, cell * 5, cell * 5);
+
+      // Center 3x3 dark square
+      ctx.fillStyle = '#111114';
+      ctx.fillRect(x + cell * 2, y + cell * 2, cell * 3, cell * 3);
+    };
+
+    drawFinder(0, 0);
+    drawFinder(0, count - 7);
+    drawFinder(count - 7, 0);
+
+    // 5. Light analog film grain (capped so it never breaks scan readability)
     if (grain > 0) {
       const imgData = ctx.getImageData(0, 0, size, size);
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const noise = (Math.random() - 0.5) * grain * 1.5;
-        d[i] = Math.min(255, Math.max(0, d[i] + noise));
-        d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + noise));
-        d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + noise));
+      const data = imgData.data;
+      const strength = Math.min(grain, 45) * 0.65;
+      for (let i = 0; i < data.length; i += 4) {
+        const noise = (Math.random() - 0.5) * strength;
+        data[i] = Math.max(0, Math.min(255, data[i] + noise));
+        data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + noise));
+        data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + noise));
       }
       ctx.putImageData(imgData, 0, 0);
     }
   };
+
 
   const handleDownload = () => {
     if (!canvasRef.current) return;
@@ -185,17 +351,217 @@ export default function ArtfulQRCodeGenerator() {
           Turns any link into scannable artwork using analog halftone stippling.
         </p>
 
-        {/* Input */}
+        {/* Content Type Tabs */}
         <div style={{ marginBottom: '14px' }}>
-          <label style={{ fontSize: '12px', fontWeight: '500', display: 'block', marginBottom: '6px' }}>URL / Text to Encode</label>
-          <input
-            type="text"
-            className="input"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="https://example.com"
-            style={{ width: '100%' }}
-          />
+          <div style={{ display: 'flex', gap: '6px', marginBottom: '10px', flexWrap: 'wrap' }}>
+            {[
+              { id: 'link', label: 'Link / Text' },
+              { id: 'wifi', label: 'Wi-Fi' },
+              { id: 'vcard', label: 'vCard' },
+              { id: 'email', label: 'Email' },
+              { id: 'sms', label: 'SMS' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`button ${contentType === tab.id ? 'primary' : 'secondary'}`}
+                style={{ fontSize: '11px', padding: '5px 10px' }}
+                onClick={() => setContentType(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {contentType === 'link' && (
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '500', display: 'block', marginBottom: '6px' }}>
+                URL or Plain Text
+              </label>
+              <textarea
+                className="input"
+                rows={2}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="https://www.getwordflow.com"
+                style={{ width: '100%', resize: 'vertical' }}
+              />
+            </div>
+          )}
+
+          {contentType === 'wifi' && (
+            <div style={{ display: 'grid', gap: '8px' }}>
+              <input
+                type="text"
+                className="input"
+                placeholder="Network Name (SSID)"
+                value={wifi.ssid}
+                onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })}
+                style={{ width: '100%' }}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: '8px' }}>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Password"
+                  value={wifi.password}
+                  onChange={(e) => setWifi({ ...wifi, password: e.target.value })}
+                />
+                <select
+                  className="input"
+                  value={wifi.encryption}
+                  onChange={(e) => setWifi({ ...wifi, encryption: e.target.value })}
+                >
+                  <option value="WPA">WPA/WPA2</option>
+                  <option value="WEP">WEP</option>
+                  <option value="nopass">Open</option>
+                </select>
+              </div>
+              <label style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--muted)' }}>
+                <input
+                  type="checkbox"
+                  checked={wifi.hidden}
+                  onChange={(e) => setWifi({ ...wifi, hidden: e.target.checked })}
+                />
+                Hidden network
+              </label>
+            </div>
+          )}
+
+          {contentType === 'vcard' && (
+            <div style={{ display: 'grid', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="First Name"
+                  value={vcard.firstName}
+                  onChange={(e) => setVcard({ ...vcard, firstName: e.target.value })}
+                />
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Last Name"
+                  value={vcard.lastName}
+                  onChange={(e) => setVcard({ ...vcard, lastName: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <input
+                  type="tel"
+                  className="input"
+                  placeholder="Phone"
+                  value={vcard.phone}
+                  onChange={(e) => setVcard({ ...vcard, phone: e.target.value })}
+                />
+                <input
+                  type="email"
+                  className="input"
+                  placeholder="Email"
+                  value={vcard.email}
+                  onChange={(e) => setVcard({ ...vcard, email: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Company / Org"
+                  value={vcard.org}
+                  onChange={(e) => setVcard({ ...vcard, org: e.target.value })}
+                />
+                <input
+                  type="url"
+                  className="input"
+                  placeholder="Website"
+                  value={vcard.url}
+                  onChange={(e) => setVcard({ ...vcard, url: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+
+          {contentType === 'email' && (
+            <div style={{ display: 'grid', gap: '8px' }}>
+              <input
+                type="email"
+                className="input"
+                placeholder="Recipient Email"
+                value={emailData.to}
+                onChange={(e) => setEmailData({ ...emailData, to: e.target.value })}
+                style={{ width: '100%' }}
+              />
+              <input
+                type="text"
+                className="input"
+                placeholder="Subject"
+                value={emailData.subject}
+                onChange={(e) => setEmailData({ ...emailData, subject: e.target.value })}
+                style={{ width: '100%' }}
+              />
+              <textarea
+                className="input"
+                rows={2}
+                placeholder="Message"
+                value={emailData.body}
+                onChange={(e) => setEmailData({ ...emailData, body: e.target.value })}
+                style={{ width: '100%', resize: 'vertical' }}
+              />
+            </div>
+          )}
+
+          {contentType === 'sms' && (
+            <div style={{ display: 'grid', gap: '8px' }}>
+              <input
+                type="tel"
+                className="input"
+                placeholder="Phone Number (e.g. +91 9876543210)"
+                value={sms.phone}
+                onChange={(e) => setSms({ ...sms, phone: e.target.value })}
+                style={{ width: '100%' }}
+              />
+              <textarea
+                className="input"
+                rows={2}
+                placeholder="Pre-filled SMS message"
+                value={sms.message}
+                onChange={(e) => setSms({ ...sms, message: e.target.value })}
+                style={{ width: '100%', resize: 'vertical' }}
+              />
+            </div>
+          )}
+
+          {/* Size & Error Correction */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '10px' }}>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '6px' }}>
+                Size ({exportSize}px)
+              </label>
+              <select
+                className="qr-select"
+                value={exportSize}
+                onChange={(e) => setExportSize(Number(e.target.value))}
+              >
+                <option value={600}>600 × 600</option>
+                <option value={900}>900 × 900</option>
+                <option value={1200}>1200 × 1200</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize: '12px', fontWeight: '600', display: 'block', marginBottom: '6px' }}>
+                Error Correction
+              </label>
+              <select
+                className="qr-select"
+                value={ecLevel}
+                onChange={(e) => setEcLevel(e.target.value)}
+              >
+                <option value="H">High (30%)</option>
+                <option value="Q">Quartile (25%)</option>
+                <option value="M">Medium (15%)</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         {/* Preset Category tabs */}
@@ -224,26 +590,32 @@ export default function ArtfulQRCodeGenerator() {
           </div>
 
           {/* Art Thumbnails grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '14px' }}>
-            {ART_PRESETS.filter(p => p.category === category).map(p => (
-              <button
-                key={p.id}
-                onClick={() => { setSelectedPreset(p); setCustomImage(null); }}
-                style={{
-                  border: selectedPreset.id === p.id && !customImage ? '2px solid var(--accent)' : '1px solid var(--line)',
-                  borderRadius: '6px',
-                  overflow: 'hidden',
-                  padding: 0,
-                  cursor: 'pointer',
-                  aspectRatio: '1',
-                  background: '#000'
-                }}
-                title={p.name}
-              >
-                <img src={p.url} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              </button>
-            ))}
-          </div>
+          {loadingArt ? (
+            <div style={{ fontSize: '12px', color: 'var(--muted)', padding: '16px 0' }}>
+            Loading museum paintings...
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '14px' }}>
+              {presets.filter((p) => p.category === category).map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => { setSelectedPreset(p); setCustomImage(null); }}
+                  style={{
+                    border: selectedPreset?.id === p.id && !customImage ? '2px solid var(--accent)' : '1px solid var(--line)',
+                    borderRadius: '6px',
+                    overflow: 'hidden',
+                    padding: 0,
+                    cursor: 'pointer',
+                    aspectRatio: '1',
+                    background: '#000'
+                  }}
+                  title={p.name}
+                >
+                  <img src={p.url} alt={p.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Custom Upload */}
